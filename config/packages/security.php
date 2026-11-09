@@ -6,6 +6,7 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use App\Entity\User;
 use App\Enum\UserRole;
+use App\Security\FacebookAuthenticator;
 use App\Security\GoogleAuthenticator;
 use Lexik\Bundle\JWTAuthenticationBundle\Security\Http\Authentication\AuthenticationFailureHandler;
 use Lexik\Bundle\JWTAuthenticationBundle\Security\Http\Authentication\AuthenticationSuccessHandler;
@@ -51,7 +52,10 @@ return App::config([
                 'lazy' => true,
                 'provider' => 'app_user_provider',
                 'entry_point' => 'form_login',
-                'custom_authenticators' => [GoogleAuthenticator::class],
+                'custom_authenticators' => [
+                    GoogleAuthenticator::class,
+                    FacebookAuthenticator::class,
+                ],
                 'form_login' => [
                     'login_path' => 'app_login',
                     'check_path' => 'app_login',

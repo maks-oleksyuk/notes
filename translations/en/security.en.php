@@ -10,5 +10,10 @@ return [
             'no_account' => 'No account is linked to this Google profile.',
             'identity_mismatch' => 'This account is linked to a different Google profile.',
         ],
+        'facebook' => [
+            'failed' => 'Facebook sign-in failed. Please try again.',
+            'no_account' => 'No account is linked to this Facebook profile.',
+            'identity_mismatch' => 'This account is linked to a different Facebook profile.',
+        ],
     ],
 ];
