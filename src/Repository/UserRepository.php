@@ -27,6 +27,16 @@ final class UserRepository extends ServiceEntityRepository implements PasswordUp
         return $this->findOneBy(['username' => $username]);
     }
 
+    public function findOneByEmail(string $email): ?User
+    {
+        return $this->findOneBy(['email' => $email]);
+    }
+
+    public function findOneByGoogleId(string $googleId): ?User
+    {
+        return $this->findOneBy(['googleId' => $googleId]);
+    }
+
     /**
      * @return User[]
      */
