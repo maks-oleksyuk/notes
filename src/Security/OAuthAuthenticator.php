@@ -53,7 +53,7 @@ final class OAuthAuthenticator extends OAuth2Authenticator
             throw $this->resolver->error('unverified_email', $provider);
         }
 
-        $email = \is_string($claims['email'] ?? null) ? $claims['email'] : null;
+        $email = $provider->linksByEmail() && \is_string($claims['email'] ?? null) ? $claims['email'] : null;
 
         return new SelfValidatingPassport(
             new UserBadge((string) $id, fn (): User => $this->resolver->resolve($provider, (string) $id, $email)),

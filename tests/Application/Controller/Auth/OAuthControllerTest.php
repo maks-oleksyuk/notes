@@ -48,7 +48,7 @@ final class OAuthControllerTest extends WebTestCase
     public function testUnknownProviderIsNotFound(): void
     {
         $client = self::createClient();
-        $client->request(Request::METHOD_GET, '/auth/github');
+        $client->request(Request::METHOD_GET, '/auth/gitlab');
 
         self::assertResponseStatusCodeSame(404);
     }
@@ -60,6 +60,7 @@ final class OAuthControllerTest extends WebTestCase
     {
         yield 'google' => ['google'];
         yield 'facebook' => ['facebook'];
+        yield 'github' => ['github'];
     }
 
     /**
@@ -69,5 +70,6 @@ final class OAuthControllerTest extends WebTestCase
     {
         yield 'google' => ['google', 'https://accounts.google.com/o/oauth2/v2/auth'];
         yield 'facebook' => ['facebook', 'https://www.facebook.com/'];
+        yield 'github' => ['github', 'https://github.com/login/oauth/authorize'];
     }
 }

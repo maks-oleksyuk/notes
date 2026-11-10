@@ -22,6 +22,13 @@ return App::config([
                 'redirect_params' => ['provider' => 'facebook'],
                 'graph_api_version' => 'v23.0',
             ],
+            'github' => [
+                'type' => 'github',
+                'client_id' => '%env(GITHUB_CLIENT_ID)%',
+                'client_secret' => '%env(GITHUB_CLIENT_SECRET)%',
+                'redirect_route' => 'auth_oauth_callback',
+                'redirect_params' => ['provider' => 'github'],
+            ],
         ],
     ],
 ]);
