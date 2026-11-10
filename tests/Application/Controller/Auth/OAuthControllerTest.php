@@ -61,6 +61,7 @@ final class OAuthControllerTest extends WebTestCase
         yield 'google' => ['google'];
         yield 'facebook' => ['facebook'];
         yield 'github' => ['github'];
+        yield 'telegram' => ['telegram'];
     }
 
     /**
@@ -71,5 +72,6 @@ final class OAuthControllerTest extends WebTestCase
         yield 'google' => ['google', 'https://accounts.google.com/o/oauth2/v2/auth'];
         yield 'facebook' => ['facebook', 'https://www.facebook.com/'];
         yield 'github' => ['github', 'https://github.com/login/oauth/authorize'];
+        yield 'telegram' => ['telegram', 'https://oauth.telegram.org/auth'];
     }
 }

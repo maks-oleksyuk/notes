@@ -104,11 +104,12 @@ final class OAuthUserResolverTest extends KernelTestCase
         $this->assertTrue(OAuthProvider::Facebook->isEmailVerified([]));
     }
 
-    public function testGitHubIdentitiesAreNotLinkedByEmail(): void
+    public function testOnlyProvidersWithTrustedEmailLinkByEmail(): void
     {
         $this->assertTrue(OAuthProvider::Google->linksByEmail());
         $this->assertTrue(OAuthProvider::Facebook->linksByEmail());
         $this->assertFalse(OAuthProvider::GitHub->linksByEmail());
+        $this->assertFalse(OAuthProvider::Telegram->linksByEmail());
     }
 
     /**

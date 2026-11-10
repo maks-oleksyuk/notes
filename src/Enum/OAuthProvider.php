@@ -13,6 +13,7 @@ enum OAuthProvider: string
     case Google = 'google';
     case Facebook = 'facebook';
     case GitHub = 'github';
+    case Telegram = 'telegram';
 
     /**
      * @return list<string>
@@ -24,6 +25,7 @@ enum OAuthProvider: string
             self::Facebook => ['public_profile', 'email'],
             // user:email is needed: the provider always requests /user/emails when the profile email is private
             self::GitHub => ['user:email'],
+            self::Telegram => ['openid'],
         };
     }
 
@@ -37,7 +39,7 @@ enum OAuthProvider: string
             // Facebook exposes no verification flag, so its email is trusted as-is.
             // Return false here to forbid linking accounts by Facebook email.
             self::Facebook => true,
-            self::GitHub => true,
+            self::GitHub, self::Telegram => true,
         };
     }
 
@@ -51,6 +53,8 @@ enum OAuthProvider: string
             // league/oauth2-github takes the first entry of /user/emails, which may be unverified,
             // so GitHub identities have to be linked by hand (user_identity row with the numeric GitHub id).
             self::GitHub => false,
+            // Telegram does not expose an email at all.
+            self::Telegram => false,
         };
     }
 }

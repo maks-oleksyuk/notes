@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
+use App\Security\TelegramProvider;
+
 return App::config([
     'knpu_oauth2_client' => [
         'clients' => [
@@ -28,6 +30,14 @@ return App::config([
                 'client_secret' => '%env(GITHUB_CLIENT_SECRET)%',
                 'redirect_route' => 'auth_oauth_callback',
                 'redirect_params' => ['provider' => 'github'],
+            ],
+            'telegram' => [
+                'type' => 'generic',
+                'provider_class' => TelegramProvider::class,
+                'client_id' => '%env(TELEGRAM_CLIENT_ID)%',
+                'client_secret' => '%env(TELEGRAM_CLIENT_SECRET)%',
+                'redirect_route' => 'auth_oauth_callback',
+                'redirect_params' => ['provider' => 'telegram'],
             ],
         ],
     ],
