@@ -16,8 +16,6 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\UniqueConstraint(name: 'UNIQ_IDENTIFIER_USERNAME', fields: ['username'])]
 #[ORM\UniqueConstraint(name: 'UNIQ_USER_EMAIL', fields: ['email'])]
-#[ORM\UniqueConstraint(name: 'UNIQ_USER_GOOGLE_ID', fields: ['googleId'])]
-#[ORM\UniqueConstraint(name: 'UNIQ_USER_FACEBOOK_ID', fields: ['facebookId'])]
 #[UniqueEntity(fields: ['username'], message: 'There is already an account with this username')]
 #[UniqueEntity(fields: ['email'], message: 'There is already an account with this email')]
 final class User implements PasswordAuthenticatedUserInterface, UserInterface
@@ -46,12 +44,6 @@ final class User implements PasswordAuthenticatedUserInterface, UserInterface
     #[Assert\Email]
     #[ORM\Column(length: 180, nullable: true)]
     public ?string $email = null;
-
-    #[ORM\Column(length: 30, nullable: true)]
-    public ?string $googleId = null;
-
-    #[ORM\Column(length: 30, nullable: true)]
-    public ?string $facebookId = null;
 
     public function getUserIdentifier(): string
     {

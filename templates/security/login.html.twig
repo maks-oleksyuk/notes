@@ -1,6 +1,7 @@
 {% extends '@EasyAdmin/page/login.html.twig' %}
 
 {% block login_form_footer %}
-    <twig:Button:GoogleSignIn />
-    <twig:Button:FacebookSignIn />
+    {% for provider in enum('App\\Enum\\OAuthProvider').cases() %}
+        <twig:Button:OAuthSignIn :provider="provider" />
+    {% endfor %}
 {% endblock %}

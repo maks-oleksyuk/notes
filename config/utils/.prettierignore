@@ -3,6 +3,7 @@
 .dokploy
 .github
 .pnpm-store
+AGENTS.md
 LICENSE.md
 composer.lock
 dist
