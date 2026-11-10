@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Symfony\Component\DependencyInjection\Loader\Configurator;
+
+return App::config([
+    'knpu_oauth2_client' => [
+        'clients' => [
+            'google' => [
+                'type' => 'google',
+                'client_id' => '%env(GOOGLE_CLIENT_ID)%',
+                'client_secret' => '%env(GOOGLE_CLIENT_SECRET)%',
+                'redirect_route' => 'auth_oauth_callback',
+                'redirect_params' => ['provider' => 'google'],
+            ],
+            'facebook' => [
+                'type' => 'facebook',
+                'client_id' => '%env(FACEBOOK_CLIENT_ID)%',
+                'client_secret' => '%env(FACEBOOK_CLIENT_SECRET)%',
+                'redirect_route' => 'auth_oauth_callback',
+                'redirect_params' => ['provider' => 'facebook'],
+                'graph_api_version' => 'v23.0',
+            ],
+        ],
+    ],
+]);
