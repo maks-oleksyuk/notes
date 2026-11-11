@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-use App\Security\TelegramProvider;
+use KnpU\OAuth2ClientBundle\Client\OAuth2PKCEClient;
+use Oleksyuk\OAuth2\Client\Provider\Telegram;
 
 return App::config([
     'knpu_oauth2_client' => [
@@ -33,11 +34,14 @@ return App::config([
             ],
             'telegram' => [
                 'type' => 'generic',
-                'provider_class' => TelegramProvider::class,
+                'provider_class' => Telegram::class,
+                'client_class' => OAuth2PKCEClient::class,
                 'client_id' => '%env(TELEGRAM_CLIENT_ID)%',
                 'client_secret' => '%env(TELEGRAM_CLIENT_SECRET)%',
                 'redirect_route' => 'auth_oauth_callback',
                 'redirect_params' => ['provider' => 'telegram'],
+                // OAuth2PKCEClient handles PKCE; the provider's own would override its code_challenge.
+                'provider_options' => ['pkceMethod' => null],
             ],
         ],
     ],

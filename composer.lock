@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a7a575ba66f88b5f786eca9cb5183e9c",
+    "content-hash": "0eb01cec75ec5c659c9c4569a62bf5df",
     "packages": [
         {
             "name": "doctrine/collections",
@@ -95,16 +95,16 @@
         },
         {
             "name": "doctrine/dbal",
-            "version": "4.5.0",
+            "version": "4.5.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/doctrine/dbal.git",
-                "reference": "c435cd7ea33e17d2a89288caf994cf3d4549b879"
+                "reference": "b2815456989aa41964ee66d7ab47b7885264acf3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/doctrine/dbal/zipball/c435cd7ea33e17d2a89288caf994cf3d4549b879",
-                "reference": "c435cd7ea33e17d2a89288caf994cf3d4549b879",
+                "url": "https://api.github.com/repos/doctrine/dbal/zipball/b2815456989aa41964ee66d7ab47b7885264acf3",
+                "reference": "b2815456989aa41964ee66d7ab47b7885264acf3",
                 "shasum": ""
             },
             "require": {
@@ -117,7 +117,7 @@
                 "doctrine/coding-standard": "14.0.0",
                 "fig/log-test": "^1",
                 "jetbrains/phpstorm-stubs": "2023.2",
-                "phpstan/phpstan": "2.1.30",
+                "phpstan/phpstan": "2.3.4",
                 "phpstan/phpstan-phpunit": "2.0.7",
                 "phpstan/phpstan-strict-rules": "^2",
                 "phpunit/phpunit": "11.5.56",
@@ -181,7 +181,7 @@
             ],
             "support": {
                 "issues": "https://github.com/doctrine/dbal/issues",
-                "source": "https://github.com/doctrine/dbal/tree/4.5.0"
+                "source": "https://github.com/doctrine/dbal/tree/4.5.1"
             },
             "funding": [
                 {
@@ -197,8 +197,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-09-24T16:11:26+00:00",
-            "published-time": "2026-09-26T07:58:02+00:00"
+            "time": "2026-11-10T09:21:59+00:00",
+            "published-time": "2026-11-10T09:33:50+00:00"
         },
         {
             "name": "doctrine/deprecations",
@@ -1139,16 +1139,16 @@
         },
         {
             "name": "easycorp/easyadmin-bundle",
-            "version": "v5.9.0",
+            "version": "v5.10.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/EasyCorp/EasyAdminBundle.git",
-                "reference": "2b9e95a2a55a9040363da690b5b26363bfdf1307"
+                "reference": "4eec3d007b9ae9ab5b7097e6aae870c6843afa4c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/EasyCorp/EasyAdminBundle/zipball/2b9e95a2a55a9040363da690b5b26363bfdf1307",
-                "reference": "2b9e95a2a55a9040363da690b5b26363bfdf1307",
+                "url": "https://api.github.com/repos/EasyCorp/EasyAdminBundle/zipball/4eec3d007b9ae9ab5b7097e6aae870c6843afa4c",
+                "reference": "4eec3d007b9ae9ab5b7097e6aae870c6843afa4c",
                 "shasum": ""
             },
             "require": {
@@ -1237,7 +1237,7 @@
             ],
             "support": {
                 "issues": "https://github.com/EasyCorp/EasyAdminBundle/issues",
-                "source": "https://github.com/EasyCorp/EasyAdminBundle/tree/v5.9.0"
+                "source": "https://github.com/EasyCorp/EasyAdminBundle/tree/v5.10.0"
             },
             "funding": [
                 {
@@ -1245,8 +1245,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-05T19:16:25+00:00",
-            "published-time": "2026-11-05T19:19:21+00:00"
+            "time": "2026-11-10T19:47:31+00:00",
+            "published-time": "2026-11-10T19:49:08+00:00"
         },
         {
             "name": "firebase/php-jwt",
@@ -2440,6 +2440,79 @@
             },
             "time": "2026-09-13T18:51:52+00:00",
             "published-time": "2026-09-13T18:53:16+00:00"
+        },
+        {
+            "name": "oleksyuk/oauth2-telegram",
+            "version": "v0.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/maks-oleksyuk/oauth2-telegram.git",
+                "reference": "4179c053aa7551f98c2c6a7f59452ec51eb0276d"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/maks-oleksyuk/oauth2-telegram/zipball/4179c053aa7551f98c2c6a7f59452ec51eb0276d",
+                "reference": "4179c053aa7551f98c2c6a7f59452ec51eb0276d",
+                "shasum": ""
+            },
+            "require": {
+                "ext-openssl": "*",
+                "firebase/php-jwt": "^7.2",
+                "league/oauth2-client": "^2.9",
+                "php": "^8.4"
+            },
+            "require-dev": {
+                "ext-sodium": "*",
+                "friendsofphp/php-cs-fixer": "^3.95.27",
+                "guzzlehttp/guzzle": "^7.9",
+                "phpstan/phpstan": "^2.3.1",
+                "phpstan/phpstan-deprecation-rules": "^2.0.5",
+                "phpunit/phpunit": "^13.4.3",
+                "psr/simple-cache": "^3.0",
+                "rector/rector": "^2.7",
+                "symfony/cache": "^8.0"
+            },
+            "suggest": {
+                "ext-sodium": "Required to verify ID tokens signed with EdDSA (Ed25519).",
+                "psr/simple-cache": "Lets the Telegram provider cache Telegram's signing keys (JWKS) through a PSR-16 cache via the `jwksCache` option."
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Oleksyuk\\OAuth2\\Client\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Maks Oleksyuk",
+                    "email": "maksym.oleksyuk@gmail.com",
+                    "role": "Maintainer"
+                }
+            ],
+            "description": "Telegram OpenID Connect (Log in with Telegram) provider for league/oauth2-client",
+            "homepage": "https://github.com/maks-oleksyuk/oauth2-telegram",
+            "keywords": [
+                "Authentication",
+                "authorization",
+                "league",
+                "login",
+                "oauth",
+                "oauth2",
+                "oauth2-client",
+                "oidc",
+                "openid-connect",
+                "telegram"
+            ],
+            "support": {
+                "issues": "https://github.com/maks-oleksyuk/oauth2-telegram/issues",
+                "source": "https://github.com/maks-oleksyuk/oauth2-telegram"
+            },
+            "time": "2026-11-11T07:20:37+00:00",
+            "published-time": "2026-11-11T07:33:19+00:00"
         },
         {
             "name": "phpdocumentor/reflection-common",
