@@ -25,7 +25,7 @@ export function LocaleSwitcher() {
       onChange={handleChange}
       data={locales.map((value: Locale) => ({
         value,
-        label: localeNames[value],
+        label: <span lang={value}>{localeNames[value]}</span>,
       }))}
     />
   );

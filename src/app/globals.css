@@ -1,5 +1,8 @@
 @import '../../node_modules/tailwindcss';
 
+/* Before a Mantine component mounts: its root has no data-initialized yet. */
+@custom-variant uninitialized (&:not(:where([data-initialized]) *));
+
 @theme inline {
   /* biome-ignore lint/nursery/noUndeclaredCustomProperties: injected at runtime by next/font's `variable` option (see layout.tsx), not declared in CSS */
   --font-sans: var(--font-geist-sans);

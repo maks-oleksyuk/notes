@@ -766,7 +766,7 @@ describe('httpClient', () => {
 
       await expect(client.get('/x')).rejects.toBe(boom);
       // onRequest runs before fetch — the network is never touched.
-      expect(fetchMock).toHaveBeenCalledTimes(0);
+      expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it('wraps a non-Error hook throw into an Error', async () => {
@@ -787,8 +787,7 @@ describe('httpClient', () => {
       fetchMock.mockResolvedValue(jsonResponse({}, 503));
       const controller = new AbortController();
       const onFinalError = vi.fn();
-      // Aborts from the onRetry observer — after the retry decision, right
-      // before the backoff sleep would start.
+      // Aborts from the onRetry observer — after the retry decision, right before the backoff sleep would start.
       const aborter: ApiPlugin = {
         name: 'aborter',
         onRetry: () => controller.abort(),
@@ -812,8 +811,7 @@ describe('httpClient', () => {
     it('falls back to a DOMException AbortError when the signal carries no reason', async () => {
       fetchMock.mockResolvedValue(jsonResponse({}, 503));
       const controller = new AbortController();
-      // Simulates a hand-rolled AbortSignal-like without a reason — a real
-      // AbortController.abort() always sets one.
+      // Simulates a hand-rolled AbortSignal-like without a reason — a real AbortController.abort() always sets one.
       Object.defineProperty(controller.signal, 'reason', { value: undefined });
       const aborter: ApiPlugin = {
         name: 'aborter',

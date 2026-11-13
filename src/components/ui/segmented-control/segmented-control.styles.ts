@@ -19,17 +19,23 @@ export const segmentedControlVariants = tv({
       'data-disabled:cursor-not-allowed data-disabled:opacity-50',
       // read-only
       'data-read-only:cursor-default',
+      // Headless mode drops Mantine's focus ring and the input is sr-only,
+      // so the label draws the keyboard focus indicator itself.
+      'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue-500',
       // Before hydration there is no indicator (Mantine positions it with JS),
       // so the checked label paints the background itself. Keyed on the
       // checked input, not data-active: disabled labels have no data-active.
-      'peer-checked:not-in-data-initialized:bg-white peer-checked:not-in-data-initialized:shadow-xs dark:peer-checked:not-in-data-initialized:bg-gray-700',
+      'peer-checked:uninitialized:bg-white peer-checked:uninitialized:shadow-xs dark:peer-checked:uninitialized:bg-gray-700',
     ],
     indicator: [
       'absolute top-0 left-0 bg-white shadow-xs dark:bg-gray-700',
       // Animate only after Mantine sets data-initialized, otherwise the first
-      // positioning slides in from the top-left corner. The duration is gated
-      // too: transition-property defaults to `all`, so it alone animates.
-      'data-initialized:transition-all data-initialized:duration-150',
+      // positioning slides in from the top-left corner. Sliding is opt-in:
+      // skipped for prefers-reduced-motion.
+      'data-initialized:motion-safe:transition-all data-initialized:motion-safe:duration-150',
+      // Forced colors strip background and shadow, so mark the selection
+      // with a border (the browser repaints it in a system color).
+      'forced-colors:border-2',
     ],
     innerLabel: 'flex items-center gap-2 whitespace-nowrap',
   },
