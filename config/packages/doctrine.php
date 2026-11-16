@@ -32,7 +32,6 @@ return App::config([
                             'is_bundle' => false,
                             'dir' => param('kernel.project_dir').'/src/Entity',
                             'prefix' => 'App\Entity',
-                            'alias' => 'App',
                         ],
                     ],
                 ],
