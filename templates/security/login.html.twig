@@ -1,5 +1,11 @@
 {% extends '@EasyAdmin/page/login.html.twig' %}
 
+{% block login_form_credentials_wrapper %}
+    {{ parent() }}
+
+    {{ form_widget(recaptcha) }}
+{% endblock %}
+
 {% block login_form_footer %}
     {% for provider in enum('App\\Enum\\OAuthProvider').cases() %}
         <twig:Button:OAuthSignIn :provider="provider" />

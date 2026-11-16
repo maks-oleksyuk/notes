@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Form\User;
 
 use App\Entity\User;
+use Karser\Recaptcha3Bundle\Form\Recaptcha3Type;
+use Karser\Recaptcha3Bundle\Validator\Constraints\Recaptcha3;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\RepeatedType;
@@ -69,6 +71,12 @@ final class RegistrationFormType extends AbstractType
                         message: 'Password should include at least one special character.',
                     ),
                 ],
+            ])
+            ->add('captcha', Recaptcha3Type::class, [
+                'constraints' => [
+                    new Recaptcha3(message: 'Our robot detector is suspicious. Try again.'),
+                ],
+                'action_name' => 'register',
             ])
             ->add('submit', SubmitType::class, [
                 'label' => 'Register',

@@ -7,12 +7,13 @@
         "php": ">=8.5",
         "ext-ctype": "*",
         "ext-iconv": "*",
-        "doctrine/dbal": "^4.5.1",
-        "doctrine/doctrine-bundle": "^3.3.4",
+        "doctrine/dbal": "^4.6.0",
+        "doctrine/doctrine-bundle": "^3.4.2",
         "doctrine/doctrine-migrations-bundle": "^4.0.1",
-        "doctrine/orm": "^3.7.6",
-        "easycorp/easyadmin-bundle": "^5.10",
+        "doctrine/orm": "^3.8.0",
+        "easycorp/easyadmin-bundle": "^5.10.1",
         "firebase/php-jwt": "^7.2.1",
+        "karser/karser-recaptcha3-bundle": "^0.3.0",
         "knpuniversity/oauth2-client-bundle": "^2.20.2",
         "league/oauth2-facebook": "^2.2",
         "league/oauth2-github": "^3.1.1",
@@ -30,25 +31,25 @@
         "symfony/security-bundle": "^8.1.11",
         "symfony/serializer": "^8.1.11",
         "twig/extra-bundle": "^3.29",
-        "zircote/swagger-php": "^6.20.3"
+        "zircote/swagger-php": "^6.20.4"
     },
     "require-dev": {
         "doctrine/doctrine-fixtures-bundle": "^4.3.1",
         "friendsofphp/php-cs-fixer": "^3.95.30",
         "phpstan/phpstan-deprecation-rules": "^2.0.5",
         "phpstan/phpstan-doctrine": "^2.1.2",
-        "phpstan/phpstan-phpunit": "^2.1.1",
+        "phpstan/phpstan-phpunit": "^2.1.2",
         "phpstan/phpstan-strict-rules": "^2.1.1",
         "phpstan/phpstan-symfony": "^2.1.1",
-        "phpunit/phpunit": "^13.4.6",
-        "rector/rector": "^2.8.4",
+        "phpunit/phpunit": "^13.4.7",
+        "rector/rector": "^2.8.5",
         "symfony/browser-kit": "^8.1.11",
         "symfony/css-selector": "^8.1.10",
         "symfony/maker-bundle": "^1.68",
         "symfony/phpunit-bridge": "^8.1.10",
         "symfony/stopwatch": "^8.1",
         "symfony/web-profiler-bundle": "^8.1.11",
-        "vincentlanglet/twig-cs-fixer": "^4.1.1"
+        "vincentlanglet/twig-cs-fixer": "^4.1.2"
     },
     "conflict": {
         "symfony/symfony": "*"

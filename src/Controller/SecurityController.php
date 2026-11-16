@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\EventListener\LoginRecaptchaListener;
+use Karser\Recaptcha3Bundle\Form\Recaptcha3Type;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -84,6 +86,13 @@ final class SecurityController extends AbstractController
 
             // the label displayed for the remember me checkbox (the |trans filter is applied to it)
             'remember_me_label' => 'Remember me',
+
+            // standalone reCAPTCHA field (form_login is not a Symfony Form); verified by LoginRecaptchaListener
+            'recaptcha' => $this->container->get('form.factory')->createNamed(
+                LoginRecaptchaListener::TOKEN_FIELD,
+                Recaptcha3Type::class,
+                options: ['action_name' => LoginRecaptchaListener::ACTION],
+            )->createView(),
         ]);
     }
 

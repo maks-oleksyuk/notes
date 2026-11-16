@@ -31,6 +31,11 @@
             {% block register_form_wrapper %}
                 {{ form_start(registrationForm) }}
 
+                {# Errors bubbled to the form root, e.g. from the hidden reCAPTCHA field. #}
+                {% for error in registrationForm.vars.errors %}
+                    <div class="alert alert-danger">{{ error.message }}</div>
+                {% endfor %}
+
                 <div class="form-group">
                     {{ form_label(registrationForm.username) }}
                     <div class="form-widget">
