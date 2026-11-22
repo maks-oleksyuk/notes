@@ -33,8 +33,8 @@ return RectorConfig::configure()
         __DIR__.'/../../routes',
         __DIR__.'/../../tests',
     ])
-    ->withPhpVersion(PhpVersion::PHP_85)
-    ->withPhpSets(php85: true)
+    ->withPhpVersion(PhpVersion::PHP_86)
+    ->withPhpSets(php86: true)
     ->withComposerBased(
         laravel: true,
     )

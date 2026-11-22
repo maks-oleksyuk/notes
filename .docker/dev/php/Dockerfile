@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM serversideup/php:8.5-frankenphp
+FROM serversideup/php:8.6-frankenphp
 
 USER root
 
