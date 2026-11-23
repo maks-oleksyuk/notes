@@ -19,6 +19,10 @@ function isHttpMethod(method: string): method is HttpMethod {
   return HTTP_METHODS.includes(method);
 }
 
+const SLASHES = /[\\/]/u;
+
+const SAFE_METHODS = new Set(['GET', 'HEAD']);
+
 const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH', 'QUERY']);
 
 // Statuses the HTTP spec forbids a body on — `new Response(body, ...)` throws for them,
@@ -56,6 +60,12 @@ export interface NextProxyOptions {
    * that returns the upstream body as a Blob instead of JSON (file uploads/downloads). Default false.
    */
   supportsFiles?: boolean;
+  /**
+   * CSRF guard for cookie-authenticated proxies: every method except GET/HEAD must carry
+   * this exact `Origin` (e.g. `new URL(siteUrl).origin`); missing or foreign → 403.
+   * Needed because SameSite=Lax doesn't stop sibling subdomains. Default: no check.
+   */
+  allowedOrigin?: string;
 }
 
 /**
@@ -64,13 +74,14 @@ export interface NextProxyOptions {
  * for our own server-side API clients.
  */
 export function toNextJsProxyHandler(
-  api: HttpClient,
+  api: HttpClient | (() => HttpClient),
   options: NextProxyOptions = {},
 ) {
   // Not destructuring defaults: Biome's useStrictBooleanExpressions ignores them
   // and still types `supportsFiles` as `boolean | undefined` (biomejs/biome#12335).
   const buildHeaders = options.headers ?? defaultHeaders;
   const supportsFiles = options.supportsFiles ?? false;
+  const { allowedOrigin } = options;
 
   async function handle(
     req: NextRequest,
@@ -83,8 +94,23 @@ export function toNextJsProxyHandler(
       );
     }
 
+    if (
+      allowedOrigin !== undefined &&
+      !SAFE_METHODS.has(req.method) &&
+      req.headers.get('origin') !== allowedOrigin
+    ) {
+      return NextResponse.json({ message: 'Invalid origin' }, { status: 403 });
+    }
+
     const { path } = await params;
-    const targetPath = `/${path.join('/')}`;
+    // `..%2F..%2Fx` decodes to ONE segment containing slashes; joined into the
+    // upstream URL it would climb out of the client's base path.
+    if (path.some((s) => s === '.' || s === '..' || SLASHES.test(s))) {
+      return NextResponse.json({ message: 'Invalid path' }, { status: 400 });
+    }
+    // Re-encode each segment: Next decoded them once, and a raw `%2e%2e` or `?` in the
+    // upstream URL would be read as `..` / a query string by `fetch`.
+    const targetPath = `/${path.map(encodeURIComponent).join('/')}`;
 
     let body: unknown;
     if (BODY_METHODS.has(req.method)) {
@@ -110,7 +136,8 @@ export function toNextJsProxyHandler(
       supportsFiles && req.headers.get('x-proxy-response') === 'raw';
 
     try {
-      const response = await api.request<Blob>(targetPath, {
+      const client = typeof api === 'function' ? api() : api;
+      const response = await client.request<Blob>(targetPath, {
         method: req.method,
         params: collectSearchParams(req),
         headers: buildHeaders(req),
