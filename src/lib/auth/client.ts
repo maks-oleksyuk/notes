@@ -1,8 +1,12 @@
 import { mutationOptions } from '@tanstack/react-query';
 import { createAuthClient } from 'better-auth/react';
 
+import { recaptchaClient } from './plugins/recaptcha-client';
+
 /** Same-origin, so no baseURL: requests go to `/api/auth/*`. */
-export const authClient = createAuthClient();
+export const authClient = createAuthClient({
+  plugins: [recaptchaClient()],
+});
 
 /** A failed sign-in: `message` comes from the server, `retryAfter` is set on 429. */
 export type SignInError = Error & { status: number; retryAfter?: number };
@@ -24,6 +28,33 @@ export const authMutations = {
       retry: false,
     }),
 
+  /** Redirects to the provider; the page comes back with the session cookie (or `?error=`). */
+  signInSocial: () =>
+    mutationOptions<
+      unknown,
+      Error,
+      { provider: 'google' | 'telegram'; callbackURL: string; locale: string }
+    >({
+      mutationKey: ['auth', 'sign-in', 'social'] as const,
+      mutationFn: async ({ locale, ...params }) => {
+        const { data, error } = await authClient.signIn.social({
+          ...params,
+          // The provider's own pages in the site's language (Google: hl, Telegram: lang).
+          additionalParams: {
+            [params.provider === 'google' ? 'hl' : 'lang']: locale,
+          },
+          // Failures come back to the same page as `?error=`, not to Better Auth's own error page.
+          errorCallbackURL: params.callbackURL,
+        });
+        if (error) {
+          throw new Error(error.message);
+        }
+        return data;
+      },
+      retry: false,
+    }),
+
+  /** Then clear the app's query cache (`queryClient.clear()` in `onSuccess`): it holds the previous user's data. */
   signOut: () =>
     mutationOptions({
       mutationKey: ['auth', 'sign-out'] as const,

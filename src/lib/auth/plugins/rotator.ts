@@ -1,4 +1,4 @@
-import type { BackendAuth, BackendTokens } from './types';
+import type { BackendAuth, BackendTokens } from '../types';
 
 // Refresh tokens are single-use. Parallel requests carry the same OLD cookie: the first
 // one rotates the token, the rest must reuse that result instead of replaying the burnt one.

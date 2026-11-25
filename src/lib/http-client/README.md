@@ -5,7 +5,8 @@ Fetch wrapper with retries, timeout, and plugins (`auth`, `logger`,
 
 ## Adding a new API client
 
-Template to copy — `src/lib/api/dummyjson/`:
+Template to copy — `src/lib/api/dummyjson/` (client + base URL) with the cookie-session proxy from `src/lib/auth/`. For a
+backend that needs no login the proxy is the plain one below:
 
 ```text
 src/lib/api/<name>/
@@ -77,8 +78,8 @@ const api = new HttpClient(baseUrl, {
 });
 ```
 
-- `auth(tokenProvider)` — Bearer token + auto-refresh on 401. Example provider:
-  `src/lib/api/dummyjson/auth/token-provider.ts`.
+- `auth(tokenProvider)` — Bearer token + auto-refresh on 401. Example provider: `sessionTokens` in `src/lib/auth/proxy.ts`
+  (the token lives in the Better Auth session cookie, server-side).
 - `logger` — logs requests to the console.
 - `validation()` + `schema: ZodType` in the request options — runtime response validation.
 - `sentry()` — reports errors to Sentry.

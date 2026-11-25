@@ -4,20 +4,19 @@
 
 import { sharedEnv } from '@/lib/env/shared';
 import { HttpClient } from '@/lib/http-client/core';
-import { auth, logger, resolveLevel, sentry } from '@/lib/http-client/plugins';
+import { logger, resolveLevel, sentry } from '@/lib/http-client/plugins';
 
-import { dummyJsonTokenProvider } from './auth/token-provider';
 import { getDummyJsonBaseUrl } from './base-url';
 
 import type { ApiRequestOptions } from '@/lib/http-client/core';
 
 /**
- * The one `HttpClient` instance for the dummyjson.com demo API — a real,
- * live backend used specifically to exercise the `auth` plugin's login →
- * 401 → refresh → replay flow against an actual token lifecycle, not a mock.
+ * The one `HttpClient` instance for the dummyjson.com demo API: the default
+ * backend of the Better Auth template (`lib/auth`), a real live API, not a mock.
  *
- * In the browser this talks to our own `/api/dummyjson` proxy, never
- * dummyjson.com directly (see `base-url.ts` / `server-client.ts`).
+ * In the browser this talks to our own `/api/dummyjson` proxy, which adds the
+ * token from the session cookie (see `base-url.ts`, `app/api/dummyjson`); on the
+ * server it talks to dummyjson.com directly. No token ever lives in browser JS.
  */
 export const dummyJsonApi = new HttpClient(getDummyJsonBaseUrl(), {
   timeout: 10_000,
@@ -27,7 +26,6 @@ export const dummyJsonApi = new HttpClient(getDummyJsonBaseUrl(), {
       level: resolveLevel(sharedEnv().DUMMYJSON_API_LOG_LEVEL),
       prefix: 'dummyjson',
     }),
-    auth(dummyJsonTokenProvider),
     sentry(),
   ],
 });
