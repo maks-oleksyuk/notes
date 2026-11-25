@@ -67,7 +67,7 @@ final class AdminPanelServiceProvider extends PanelProvider
             ])
             ->renderHook(
                 PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,
-                fn (): View => view('auth.google-button'),
+                fn (): View => view('auth.social-buttons'),
             );
     }
 }

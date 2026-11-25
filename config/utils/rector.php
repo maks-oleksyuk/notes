@@ -49,8 +49,6 @@ return RectorConfig::configure()
         typeDeclarationDocblocks: true,
         privatization: true,
         // namedArgs: true,
-        instanceOf: true,
-        earlyReturn: true,
         carbon: true,
     )
     ->withSets([

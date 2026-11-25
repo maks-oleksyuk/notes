@@ -82,6 +82,7 @@ tasks:
     aliases:
       - prt
     env:
+      COLOR: 1
       PRETTIER_EXPERIMENTAL_CLI: 1
     silent: true
 
