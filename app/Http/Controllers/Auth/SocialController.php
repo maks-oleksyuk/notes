@@ -4,33 +4,34 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
-use App\Actions\Auth\AuthenticateWithGoogleAction;
-use App\Exceptions\GoogleSignInException;
+use App\Actions\Auth\AuthenticateWithSocialAction;
+use App\Enums\SocialProvider;
+use App\Exceptions\SocialSignInException;
 use Filament\Notifications\Notification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Redirector;
 use Laravel\Socialite\Facades\Socialite;
 use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirectResponse;
 
-final readonly class GoogleController
+final readonly class SocialController
 {
     public function __construct(
         private Redirector $redirector,
-        private AuthenticateWithGoogleAction $authenticateWithGoogle,
+        private AuthenticateWithSocialAction $authenticateWithSocial,
     ) {}
 
-    public function redirect(): SymfonyRedirectResponse
+    public function redirect(SocialProvider $provider): SymfonyRedirectResponse
     {
-        return Socialite::driver('google')->redirect();
+        return Socialite::driver($provider->value)->redirect();
     }
 
-    public function callback(): RedirectResponse
+    public function callback(SocialProvider $provider): RedirectResponse
     {
         try {
-            ($this->authenticateWithGoogle)();
-        } catch (GoogleSignInException $googleSignInException) {
+            ($this->authenticateWithSocial)($provider);
+        } catch (SocialSignInException $socialSignInException) {
             Notification::make()
-                ->title($googleSignInException->getMessage())
+                ->title($socialSignInException->getMessage())
                 ->danger()
                 ->send();
 

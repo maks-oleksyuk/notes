@@ -120,6 +120,12 @@ return [
             'replace_placeholders' => true,
         ],
 
+        'deprecations' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/deprecations.log'),
+            'days' => env('LOG_DAILY_DAYS', 7),
+        ],
+
         'null' => [
             'driver' => 'monolog',
             'handler' => NullHandler::class,
