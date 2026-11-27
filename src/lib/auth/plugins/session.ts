@@ -7,7 +7,7 @@ import {
 import { deleteSessionCookie, setSessionCookie } from 'better-auth/cookies';
 
 import { ERROR_CODES, isRejected, toAuthError } from '../errors';
-import { createRotator, StaleRefreshToken } from './rotator';
+import { createRotator, StaleRefreshTokenError } from './rotator';
 
 import type { BetterAuthPlugin } from 'better-auth';
 import type { BackendAuth, BackendSession, BackendTokens } from '../types';
@@ -149,7 +149,7 @@ export const backendSession = ({ refresh }: Pick<BackendAuth, 'refresh'>) => {
             });
             return ctx.json({ accessToken: tokens.accessToken });
           } catch (error) {
-            if (error instanceof StaleRefreshToken) {
+            if (error instanceof StaleRefreshTokenError) {
               // Rotated by another request: the browser's cookie is (or is about to be) the fresh one — leave it.
               // biome-ignore lint/style/useErrorCause: APIError takes no `cause`.
               throw new APIError('UNAUTHORIZED', ERROR_CODES.STALE_SESSION);

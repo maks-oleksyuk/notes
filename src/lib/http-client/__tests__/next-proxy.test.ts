@@ -88,6 +88,20 @@ describe('toNextJsProxyHandler', () => {
     },
   );
 
+  it('resolves a client factory per request, not when the handler is built', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(jsonResponse({})));
+    const factory = vi.fn(() => api);
+    const { GET } = toNextJsProxyHandler(factory);
+    expect(factory).not.toHaveBeenCalled();
+
+    const first = req('http://localhost/proxy/x');
+    await GET(first.req, { params: first.params });
+    const second = req('http://localhost/proxy/x');
+    await GET(second.req, { params: second.params });
+
+    expect(factory).toHaveBeenCalledTimes(2);
+  });
+
   it('forwards repeated query keys as arrays and single keys as strings', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true }));
     const { GET } = toNextJsProxyHandler(api);

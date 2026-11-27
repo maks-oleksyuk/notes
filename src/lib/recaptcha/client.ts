@@ -43,6 +43,7 @@ function loadRecaptcha(key: string) {
 export function preloadRecaptcha() {
   if (siteKey !== undefined) {
     // A failed preload is retried by getRecaptchaToken at submit.
+    // biome-ignore lint/nursery/useAwaitInsteadOfThen: fire-and-forget, callers don't await a preload.
     loadRecaptcha(siteKey).catch(() => undefined);
   }
 }
@@ -54,9 +55,8 @@ export async function getRecaptchaToken(action: string) {
   }
   await loadRecaptcha(siteKey);
   const { grecaptcha } = window as unknown as { grecaptcha: Grecaptcha };
-  return new Promise<string>((resolve, reject) => {
-    grecaptcha.ready(() => {
-      grecaptcha.execute(siteKey, { action }).then(resolve, reject);
-    });
+  await new Promise<void>((resolve) => {
+    grecaptcha.ready(resolve);
   });
+  return grecaptcha.execute(siteKey, { action });
 }

@@ -427,7 +427,7 @@ describe('logger plugin', () => {
       );
 
       expect(custom.error).not.toHaveBeenCalled();
-      expect(custom.info).toHaveBeenCalledOnce();
+      expect(custom.info).toHaveBeenCalledTimes(1);
       expect(custom.info.mock.calls[0][0]).toContain('(expected)');
     });
 
@@ -440,7 +440,7 @@ describe('logger plugin', () => {
         options({ expectedStatuses: [404] }),
       );
 
-      expect(custom.error).toHaveBeenCalledOnce();
+      expect(custom.error).toHaveBeenCalledTimes(1);
     });
 
     it('still logs a 404 as an error when the caller did not expect it', async () => {
@@ -449,7 +449,7 @@ describe('logger plugin', () => {
 
       await plugin.onFinalError?.(apiError(404), options());
 
-      expect(custom.error).toHaveBeenCalledOnce();
+      expect(custom.error).toHaveBeenCalledTimes(1);
     });
 
     it('is silent for an expected status below info level', async () => {

@@ -160,6 +160,7 @@ export class HttpClient {
         return existing as Promise<ApiResponse<T>>;
       }
 
+      // biome-ignore lint/nursery/useAwaitInsteadOfThen: the promise itself is cached for dedup, its cleanup chained on it.
       const promise = this.executeWithRetries<T>(path, mergedOptions).finally(
         () => this.#inFlightGets.delete(key),
       );
