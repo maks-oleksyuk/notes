@@ -5,7 +5,7 @@ import { ApiError, TimeoutError } from './core';
 import type { NextRequest } from 'next/server';
 import type { HttpClient, HttpMethod } from './core';
 
-const HTTP_METHODS: readonly string[] = [
+const HTTP_METHODS: ReadonlySet<string> = new Set([
   'HEAD',
   'QUERY',
   'GET',
@@ -13,10 +13,10 @@ const HTTP_METHODS: readonly string[] = [
   'PUT',
   'PATCH',
   'DELETE',
-];
+]);
 
 function isHttpMethod(method: string): method is HttpMethod {
-  return HTTP_METHODS.includes(method);
+  return HTTP_METHODS.has(method);
 }
 
 const SLASHES = /[\\/]/u;
@@ -55,11 +55,13 @@ export interface NextProxyOptions {
    * Defaults to relaying the browser's own `Authorization` header as-is.
    */
   headers?: (req: NextRequest) => Record<string, string>;
+
   /**
    * Accept `multipart/form-data` bodies and an `x-proxy-response: raw` request header
    * that returns the upstream body as a Blob instead of JSON (file uploads/downloads). Default false.
    */
   supportsFiles?: boolean;
+
   /**
    * CSRF guard for cookie-authenticated proxies: every method except GET/HEAD must carry
    * this exact `Origin` (e.g. `new URL(siteUrl).origin`); missing or foreign → 403.
@@ -75,14 +77,12 @@ export interface NextProxyOptions {
  */
 export function toNextJsProxyHandler(
   api: HttpClient | (() => HttpClient),
-  options: NextProxyOptions = {},
+  {
+    headers: buildHeaders = defaultHeaders,
+    supportsFiles = false,
+    allowedOrigin,
+  }: NextProxyOptions = {},
 ) {
-  // Not destructuring defaults: Biome's useStrictBooleanExpressions ignores them
-  // and still types `supportsFiles` as `boolean | undefined` (biomejs/biome#12335).
-  const buildHeaders = options.headers ?? defaultHeaders;
-  const supportsFiles = options.supportsFiles ?? false;
-  const { allowedOrigin } = options;
-
   async function handle(
     req: NextRequest,
     { params }: { params: Promise<{ path: string[] }> },

@@ -27,6 +27,9 @@ export function auth(provider: TokenProvider): ApiPlugin {
   function singleFlightRefresh(
     refreshToken: () => Promise<string>,
   ): Promise<string> {
+    // `.finally`, not an async helper: after a synchronous throw its `finally` would run before
+    // the assignment and cache the rejected promise forever.
+    // biome-ignore lint/nursery/useAwaitInsteadOfThen: see above.
     refreshPromise ??= refreshToken().finally(() => {
       refreshPromise = null;
     });

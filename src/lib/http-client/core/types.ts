@@ -1,13 +1,7 @@
 import type { ZodType } from 'zod';
 
 export type HttpMethod =
-  | 'HEAD'
-  | 'QUERY'
-  | 'GET'
-  | 'POST'
-  | 'PUT'
-  | 'PATCH'
-  | 'DELETE';
+  'HEAD' | 'QUERY' | 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 export type ResponseType = 'json' | 'text' | 'blob' | 'arraybuffer' | 'stream';
 

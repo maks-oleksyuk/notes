@@ -26,7 +26,7 @@ function asHttpFailure(error: unknown) {
 }
 
 // The backend rejects credentials/tokens with these. Anything else but 429 is "backend trouble".
-const REJECTED = [400, 401, 403, 422];
+const REJECTED = new Set([400, 401, 403, 422]);
 
 function isThrottled(error: unknown) {
   return asHttpFailure(error)?.status === 429;
@@ -52,7 +52,7 @@ export const ERROR_CODES = defineErrorCodes({
 /** Bad credentials or a dead refresh token (not throttling, not an outage). */
 export function isRejected(error: unknown) {
   const status = asHttpFailure(error)?.status;
-  return status !== undefined && REJECTED.includes(status);
+  return status !== undefined && REJECTED.has(status);
 }
 
 /** For endpoints that answer with JSON: sign-in, refresh. */

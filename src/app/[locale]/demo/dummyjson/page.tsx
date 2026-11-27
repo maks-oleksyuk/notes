@@ -42,9 +42,9 @@ export default function DummyJsonDemoPage() {
         <Stack gap={4}>
           <Title order={1}>dummyjson.com — http-client demo</Title>
           <Text c='dimmed' size='sm'>
-            A real, live backend through the http-client and TanStack Query&apos;s
-            `useQuery`, no mocks. Sign-in (Better Auth, token in the session
-            cookie) is on /demo/auth.
+            A real, live backend through the http-client and TanStack
+            Query&apos;s `useQuery`, no mocks. Sign-in (Better Auth, token in
+            the session cookie) is on /demo/auth.
           </Text>
         </Stack>
 
