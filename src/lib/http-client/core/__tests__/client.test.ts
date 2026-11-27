@@ -403,16 +403,16 @@ describe('httpClient', () => {
         name: 'recovery',
         // biome-ignore lint/suspicious/useAwait: must return a Promise (one branch returns a bare object) to satisfy ApiPlugin['onError'].
         async onError(error) {
-          if (error instanceof ApiError && error.status === 401) {
-            return {
-              data: { recovered: true },
-              status: 200,
-              statusText: '',
-              headers: recovered.headers,
-              url: 'x',
-              duration: 0,
-            };
-          }
+          return error instanceof ApiError && error.status === 401
+            ? {
+                data: { recovered: true },
+                status: 200,
+                statusText: '',
+                headers: recovered.headers,
+                url: 'x',
+                duration: 0,
+              }
+            : undefined;
         },
       };
       const client = new HttpClient('https://api.test', {

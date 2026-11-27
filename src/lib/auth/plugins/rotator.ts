@@ -10,7 +10,9 @@ import type { BackendAuth, BackendTokens } from '../types';
 const REUSE_MS = 10_000;
 const TOMBSTONE_MS = 10 * 60_000;
 
-export class StaleRefreshToken extends Error {}
+export class StaleRefreshTokenError extends Error {
+  override name = 'StaleRefreshTokenError';
+}
 
 export function createRotator(refresh: BackendAuth['refresh']) {
   const rotations = new Map<
@@ -31,7 +33,7 @@ export function createRotator(refresh: BackendAuth['refresh']) {
         return hit.result;
       }
       if (hit.done) {
-        throw new StaleRefreshToken();
+        throw new StaleRefreshTokenError();
       }
     }
     const entry = { result: refresh(token), at: now, done: false };

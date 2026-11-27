@@ -39,7 +39,7 @@ const nextConfig: NextConfig = {
     useTypeScriptCli: true,
     optimizePackageImports: ['@mantine/core', '@mantine/hooks'],
     turbopackRustReactCompiler: true,
-    turbopackGc: true,
+    requestInsights: true,
     turbopackLazyDynamicImports: true,
   },
 };

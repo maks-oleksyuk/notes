@@ -1,10 +1,3 @@
-export interface LoginCredentials {
-  username: string;
-  password: string;
-  /** Access token lifetime; dummyjson defaults to 60 if omitted. */
-  expiresInMins?: number;
-}
-
 export interface AuthTokens {
   accessToken: string;
   refreshToken: string;
