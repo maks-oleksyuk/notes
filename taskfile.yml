@@ -106,11 +106,14 @@ tasks:
     desc: 'Run `prettier` command.'
     cmd:
       '{{.NODEJS_BIN_DIR}}/prettier {{.CLI_ARGS}}
-      --config={{.CONFIG_DIR}}/.prettierrc.json
-      --ignore-path={{.CONFIG_DIR}}/.prettierignore --cache
-      --cache-location=var/cache/prettier/prettier.cache'
+      --config-path={{.CONFIG_DIR}}/.prettierrc.json
+      --ignore-path={{.CONFIG_DIR}}/.prettierignore
+      --cache --cache-location=var/cache/prettier/prettier.cache'
     aliases:
       - prt
+    env:
+      PRETTIER_EXPERIMENTAL_CLI: 1
+      COLOR: true
     silent: true
 
   cspell:
@@ -161,7 +164,11 @@ tasks:
       - u
     cmds:
       - task: composer
-        vars: { CLI_ARGS: 'u -W' }
+        vars: { CLI_ARGS: 'patches-relock' }
+      - task: composer
+        vars: { CLI_ARGS: 'update -W' }
+      - task: composer
+        vars: { CLI_ARGS: 'patches-repatch' }
       - task: pnpm
         vars: { CLI_ARGS: 'up --save-exact' }
 

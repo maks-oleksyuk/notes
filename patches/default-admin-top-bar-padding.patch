@@ -29,10 +29,10 @@ diff --git a/core/themes/default_admin/css/layout/top-bar.pcss.css b/core/themes
  
 +@import "../base/media-queries.pcss.css";
 +
- /* cspell:ignore xxxs */
  :root {
    --drupal-displace-offset-top: 64px;
-@@ -16,9 +18,17 @@
+   --admin-toolbar-top-bar-height: 64px;
+@@ -15,9 +17,17 @@
    border-block-end: 1px solid var(--admin-color-border-soft);
    background: color-mix(in lch, var(--admin-color-bg-surface) 80%, transparent);
    box-shadow: none;

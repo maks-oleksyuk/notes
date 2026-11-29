@@ -22,8 +22,8 @@ return RectorConfig::configure()
     'theme',
     'profile',
   ])
-  ->withPhpVersion(PhpVersion::PHP_85)
-  ->withPhpSets(php85: true)
+  ->withPhpVersion(PhpVersion::PHP_86)
+  ->withPhpSets(php86: true)
   ->withComposerBased(
     twig: true,
     phpunit: true,
@@ -37,9 +37,7 @@ return RectorConfig::configure()
     codeQuality: true,
     codingStyle: true,
     typeDeclarations: true,
-    typeDeclarationDocblocks: true,
-    instanceOf: true,
-    earlyReturn: true,
+    typeDeclarationDocblocks: true
   )
   ->withAutoloadPaths([
     $drupalRoot . '/core',

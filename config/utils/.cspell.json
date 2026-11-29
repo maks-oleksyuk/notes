@@ -17,6 +17,7 @@
     "../../config/sync/**",
     "../../dist/**",
     "../../local/**",
+    "../../packages/**",
     "../../private/**",
     "../../public/**",
     "../../vendor/**",

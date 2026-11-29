@@ -9,16 +9,16 @@
         "cweagans/composer-patches": "^2.0",
         "app/main": "^1.0@dev",
         "app/theme": "^1.0@dev",
-        "drupal/core-composer-scaffold": "^12.0@beta",
-        "drupal/core-recommended": "^12.0@beta",
+        "drupal/core-composer-scaffold": "^12.0@rc",
+        "drupal/core-recommended": "^12.0@rc",
         "drush/drush": "^14@dev"
     },
     "require-dev": {
         "chi-teck/drupal-coder-extension": "^2.1.1",
-        "drupal/core-dev": "^12.0@beta",
-        "mglaman/phpstan-drupal": "^2.4",
-        "palantirnet/drupal-rector": "^1.2",
-        "vincentlanglet/twig-cs-fixer": "^4.1.1"
+        "drupal/core-dev": "^12.0@rc",
+        "mglaman/phpstan-drupal": "^2.5",
+        "palantirnet/drupal-rector": "^1.2.1",
+        "vincentlanglet/twig-cs-fixer": "^4.1.2"
     },
     "conflict": {
         "drupal/drupal": "*"
@@ -57,7 +57,6 @@
     "extra": {
         "patches": {
             "drupal/core": {
-                "#3620907: default_admin theme: logo and navigation icons don't align in the collapsed sidebar": "patches/default-admin-inherit-core-sidebar-width.patch",
                 "default_admin: top bar padding is too large on mobile": "patches/default-admin-top-bar-padding.patch"
             }
         },
