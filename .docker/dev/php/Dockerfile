@@ -13,7 +13,7 @@ COPY app/themes/theme/ ./
 
 RUN FORCE_COLOR=1 pnpm build
 
-FROM serversideup/php:8.5-fpm-nginx-alpine
+FROM serversideup/php:8.6-fpm-nginx-alpine
 
 ENV NGINX_WEBROOT=/var/www/html/web \
     PHP_OPCACHE_ENABLE=1
