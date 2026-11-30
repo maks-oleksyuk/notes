@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -26,12 +27,10 @@ use Spatie\Permission\Traits\HasRoles;
     'name',
     'email',
     'password',
-    'google_id',
 ])]
 #[Hidden([
     'password',
     'remember_token',
-    'google_id',
 ])]
 #[UseFactory(UserFactory::class)]
 final class User extends Authenticatable implements FilamentUser, HasLocalePreference
@@ -57,6 +56,14 @@ final class User extends Authenticatable implements FilamentUser, HasLocalePrefe
             'password' => 'hashed',
             'email_verified_at' => 'datetime',
         ];
+    }
+
+    /**
+     * @return HasMany<SocialAccount, $this>
+     */
+    public function socialAccounts(): HasMany
+    {
+        return $this->hasMany(SocialAccount::class);
     }
 
     public function canAccessPanel(Panel $panel): bool
