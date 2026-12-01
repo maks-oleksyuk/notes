@@ -1,0 +1,17 @@
+{
+    "_hash": "7df73cf104cd11f44958fe37011fdc192e2291359c5fd47ecd2fc2eb8effe1d5",
+    "patches": {
+        "drupal/core": [
+            {
+                "package": "drupal/core",
+                "description": "default_admin: top bar padding is too large on mobile",
+                "url": "patches/default-admin-top-bar-padding.patch",
+                "sha256": "08f6ff5bf1255de9d3bd800ef892e01a30991230b265264e621b182ba03ca75e",
+                "depth": 2,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ]
+    }
+}
