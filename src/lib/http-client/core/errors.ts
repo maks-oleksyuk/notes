@@ -1,3 +1,4 @@
+// biome-ignore-all lint/nursery/useCustomErrorDefinition: these constructors take their context (url, info, details) and derive `cause` from it; an extra `options` parameter would only duplicate that.
 import type { ApiErrorInfo } from './types';
 
 export class ApiError extends Error {
