@@ -55,13 +55,20 @@ describe('Repository | User', function (): void {
             User::factory()->create(['name' => 'Bob']),
         ]);
 
-        /** @var array<int, string>|array<string, 'asc'> $order */
+        /** @var array<int, string>|array<string, SortDirection> $order */
         expect($this->repository->getFilteredQuery(new UserFilters, $order)->pluck('name')->toArray())
             ->toBe($users->sortBy('name')->pluck('name')->toArray());
     })->with([
-        'column => direction' => [['name' => 'asc']],
+        'column => direction' => [['name' => SortDirection::Ascending]],
         'bare column name' => [['name']],
     ]);
+
+    it('sorts users in descending order', function (): void {
+        User::factory()->createMany([['name' => 'Alice'], ['name' => 'Bob']]);
+
+        expect($this->repository->getFilteredQuery(new UserFilters, ['name' => SortDirection::Descending])->pluck('name')->toArray())
+            ->toBe(['Bob', 'Alice']);
+    });
 
     it('filters users correctly using findBy without pagination', function (): void {
         $user = User::factory()->create(['name' => 'Alice']);

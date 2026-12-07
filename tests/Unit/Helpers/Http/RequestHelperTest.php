@@ -46,4 +46,9 @@ describe('Helpers | Http | Request', function (): void {
         $expected = [1, 3, 5];
         expect(RequestHelper::parseStringIntoIntArray($input))->toBe($expected);
     });
+
+    it('keeps zeros', function (): void {
+        expect(RequestHelper::parseStringIntoArray('0, ,1'))->toBe(['0', '1'])
+            ->and(RequestHelper::parseStringIntoIntArray('0,1'))->toBe([0, 1]);
+    });
 });
