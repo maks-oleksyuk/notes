@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Pest\Rector\Set\PestSetList;
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\Config\RectorConfig;
-use Rector\Transform\Rector\StaticCall\StaticCallToMethodCallRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveEmptyClassMethodRector;
 use Rector\ValueObject\PhpVersion;
 use RectorLaravel\Rector\Class_\RemoveModelPropertyFromFactoriesRector;
 use RectorLaravel\Rector\Class_\UseForwardsCallsTraitRector;
@@ -15,8 +15,8 @@ use RectorLaravel\Rector\FuncCall\RemoveDumpDataDeadCodeRector;
 use RectorLaravel\Rector\MethodCall\ResponseHelperCallToJsonResponseRector;
 use RectorLaravel\Rector\MethodCall\UseComponentPropertyWithinCommandsRector;
 use RectorLaravel\Rector\MethodCall\WhereToWhereLikeRector;
-use RectorLaravel\Rector\StaticCall\RequestStaticValidateToInjectRector;
 use RectorLaravel\Rector\StaticCall\RouteActionCallableRector;
+use RectorLaravel\Rector\StaticCall\StaticFacadeToServiceMethodCallRector;
 use RectorLaravel\Set\LaravelSetList;
 
 if (defined('ARTISAN_BINARY') || ! class_exists(RectorConfig::class)) {
@@ -33,8 +33,8 @@ return RectorConfig::configure()
         __DIR__.'/../../routes',
         __DIR__.'/../../tests',
     ])
-    ->withPhpVersion(PhpVersion::PHP_85)
-    ->withPhpSets(php85: true)
+    ->withPhpVersion(PhpVersion::PHP_86)
+    ->withPhpSets(php86: true)
     ->withComposerBased(
         laravel: true,
     )
@@ -48,17 +48,18 @@ return RectorConfig::configure()
         typeDeclarations: true,
         typeDeclarationDocblocks: true,
         privatization: true,
-        // naming: true,
         // namedArgs: true,
-        instanceOf: true,
-        earlyReturn: true,
         carbon: true,
+        laravelCodeQuality: true,
+        laravelCollection: true,
+        laravelTypeDeclarations: true,
+        laravelTesting: true,
     )
     ->withSets([
         LaravelSetList::LARAVEL_ARRAYACCESS_TO_METHOD_CALL,
         LaravelSetList::LARAVEL_ARRAY_STR_FUNCTION_TO_STATIC_CALL,
-        LaravelSetList::LARAVEL_CODE_QUALITY,
-        LaravelSetList::LARAVEL_COLLECTION,
+        // LaravelSetList::LARAVEL_CODE_QUALITY,
+        // LaravelSetList::LARAVEL_COLLECTION,
         LaravelSetList::LARAVEL_CONTAINER_STRING_TO_FULLY_QUALIFIED_NAME,
         LaravelSetList::LARAVEL_ELOQUENT_MAGIC_METHOD_TO_QUERY_BUILDER,
         LaravelSetList::LARAVEL_FACADE_ALIASES_TO_FULL_NAMES,
@@ -66,8 +67,8 @@ return RectorConfig::configure()
         LaravelSetList::LARAVEL_IF_HELPERS,
         LaravelSetList::LARAVEL_LEGACY_FACTORIES_TO_CLASSES,
         LaravelSetList::LARAVEL_STATIC_TO_INJECTION,
-        LaravelSetList::LARAVEL_TESTING,
-        LaravelSetList::LARAVEL_TYPE_DECLARATIONS,
+        // LaravelSetList::LARAVEL_TESTING,
+        // LaravelSetList::LARAVEL_TYPE_DECLARATIONS,
         PestSetList::CODING_STYLE,
     ])
     ->withConfiguredRule(RemoveDumpDataDeadCodeRector::class, [])
@@ -83,21 +84,28 @@ return RectorConfig::configure()
         EmptyToBlankAndFilledFuncRector::class,
     ])
     ->withSkip([
+        // The fixture tests a fully qualified docblock class name, which name importing would rewrite.
+        __DIR__.'/../../tests/Fixtures/Scribe/FullyQualifiedModelResource.php',
+        __DIR__.'/../../app/Helpers/Http/RequestHelper.php',
         ArgumentFuncCallToMethodCallRector::class => [
             // Service providers are a poor fit for constructor injection — keep facades.
             __DIR__.'/../../app/Providers/Filament',
+            // Rule mistakes Filament's `$get(...)` closure argument for the `get()` route helper.
+            __DIR__.'/../../app/Filament',
         ],
-        StaticCallToMethodCallRector::class => [
+        StaticFacadeToServiceMethodCallRector::class => [
             // Service providers use boot()/register(), not constructor injection.
             __DIR__.'/../../app/Providers',
+            // Filament components are built via static make(), not resolved from the container.
+            __DIR__.'/../../app/Filament',
             // Application and Factory are not serializable — injecting them would break queue chunk jobs.
             __DIR__.'/../../app/Imports/Filament/SpreadsheetImporter.php',
             // Factories have a complex multi-param constructor; Hash:: is idiomatic in seeders/factories.
             __DIR__.'/../../database',
         ],
-        // @see https://github.com/driftingly/rector-laravel/issues/496
-        RequestStaticValidateToInjectRector::class => [
-            __DIR__.'/../../app/Providers/AppServiceProvider.php',
+        RemoveEmptyClassMethodRector::class => [
+            // Fixture methods exist only to carry attributes.
+            __DIR__.'/../../tests/Fixtures',
         ],
     ])
     ->withParallel()

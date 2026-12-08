@@ -60,7 +60,7 @@ abstract readonly class BaseRepository implements BaseRepositoryInterface
 
     /**
      * @param  Builder<TModel>  $query
-     * @param  array<int, string>|array<string, \SortDirection|'asc'|'desc'>  $order
+     * @param  array<int, string>|array<string, \SortDirection>  $order
      * @return Builder<TModel>
      */
     protected function addQueryOrder(Builder $query, array $order): Builder
@@ -70,7 +70,7 @@ abstract readonly class BaseRepository implements BaseRepositoryInterface
                 /** @var string $direction */
                 $query->orderBy($direction);
             } else {
-                /** @var 'asc'|'desc'|\SortDirection $direction */
+                /** @var \SortDirection $direction */
                 $query->orderBy($column, $direction);
             }
         }

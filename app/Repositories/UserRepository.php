@@ -18,7 +18,7 @@ final readonly class UserRepository extends BaseRepository implements UserReposi
 {
     /**
      * @param  UserFilters  $filters
-     * @param  array<int, string>|array<string, \SortDirection|'asc'|'desc'>  $order
+     * @param  array<int, string>|array<string, \SortDirection>  $order
      */
     public function getFilteredQuery(UserFilters|FiltersData $filters, array $order = []): Builder
     {
