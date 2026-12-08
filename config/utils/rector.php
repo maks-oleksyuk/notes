@@ -50,12 +50,16 @@ return RectorConfig::configure()
         privatization: true,
         // namedArgs: true,
         carbon: true,
+        laravelCodeQuality: true,
+        laravelCollection: true,
+        laravelTypeDeclarations: true,
+        laravelTesting: true,
     )
     ->withSets([
         LaravelSetList::LARAVEL_ARRAYACCESS_TO_METHOD_CALL,
         LaravelSetList::LARAVEL_ARRAY_STR_FUNCTION_TO_STATIC_CALL,
-        LaravelSetList::LARAVEL_CODE_QUALITY,
-        LaravelSetList::LARAVEL_COLLECTION,
+        // LaravelSetList::LARAVEL_CODE_QUALITY,
+        // LaravelSetList::LARAVEL_COLLECTION,
         LaravelSetList::LARAVEL_CONTAINER_STRING_TO_FULLY_QUALIFIED_NAME,
         LaravelSetList::LARAVEL_ELOQUENT_MAGIC_METHOD_TO_QUERY_BUILDER,
         LaravelSetList::LARAVEL_FACADE_ALIASES_TO_FULL_NAMES,
@@ -63,8 +67,8 @@ return RectorConfig::configure()
         LaravelSetList::LARAVEL_IF_HELPERS,
         LaravelSetList::LARAVEL_LEGACY_FACTORIES_TO_CLASSES,
         LaravelSetList::LARAVEL_STATIC_TO_INJECTION,
-        LaravelSetList::LARAVEL_TESTING,
-        LaravelSetList::LARAVEL_TYPE_DECLARATIONS,
+        // LaravelSetList::LARAVEL_TESTING,
+        // LaravelSetList::LARAVEL_TYPE_DECLARATIONS,
         PestSetList::CODING_STYLE,
     ])
     ->withConfiguredRule(RemoveDumpDataDeadCodeRector::class, [])
@@ -82,6 +86,7 @@ return RectorConfig::configure()
     ->withSkip([
         // The fixture tests a fully qualified docblock class name, which name importing would rewrite.
         __DIR__.'/../../tests/Fixtures/Scribe/FullyQualifiedModelResource.php',
+        __DIR__.'/../../app/Helpers/Http/RequestHelper.php',
         ArgumentFuncCallToMethodCallRector::class => [
             // Service providers are a poor fit for constructor injection — keep facades.
             __DIR__.'/../../app/Providers/Filament',

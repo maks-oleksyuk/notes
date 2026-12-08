@@ -18,6 +18,8 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Knuckles\Scribe\Attributes\Endpoint;
 use Knuckles\Scribe\Attributes\Group;
+use Knuckles\Scribe\Attributes\Response as ScribeResponse;
+use Knuckles\Scribe\Attributes\ResponseFromApiResource;
 use Symfony\Component\HttpFoundation\Response as HttpFoundationResponse;
 
 #[Group('User')]
@@ -58,12 +60,14 @@ final class UserController extends Controller
     }
 
     #[Endpoint('Get user')]
+    #[ResponseFromApiResource(UserResource::class)]
     public function show(User $user): UserResource
     {
         return new UserResource($user);
     }
 
     #[Endpoint('Update user')]
+    #[ResponseFromApiResource(UserResource::class)]
     public function update(UpdateUserRequest $request, User $user): UserResource
     {
         $user->update($request->validated());
@@ -72,6 +76,7 @@ final class UserController extends Controller
     }
 
     #[Endpoint('Delete user')]
+    #[ScribeResponse(status: HttpFoundationResponse::HTTP_NO_CONTENT)]
     public function destroy(User $user): Response
     {
         $user->delete();

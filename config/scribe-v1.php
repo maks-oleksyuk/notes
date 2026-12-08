@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Support\Scribe\Extracting\Strategies\Metadata\GetFromNativeDeprecatedAttribute;
 use App\Support\Scribe\Extracting\Strategies\Responses\AppDefaultResponses;
 use App\Support\Scribe\Extracting\Strategies\Responses\AppResponseAttributes;
 use App\Support\Scribe\Writing\OpenApiSpecGenerators\ScalarOpenApiGenerator;
@@ -255,12 +256,14 @@ return [
     'strategies' => [
         'metadata' => [
             ...Defaults::METADATA_STRATEGIES,
+            GetFromNativeDeprecatedAttribute::class,
         ],
         'headers' => [
             ...Defaults::HEADERS_STRATEGIES,
             StaticData::withSettings(data: [
                 'Content-Type' => 'application/json',
                 'Accept' => 'application/json',
+                'Accept-Language' => 'en',
             ]),
         ],
         'urlParameters' => [

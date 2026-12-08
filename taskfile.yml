@@ -37,15 +37,6 @@ tasks:
       - art
     silent: true
 
-  artisan:test:
-    desc: 'Run `artisan test` command.'
-    aliases:
-      - a:t
-    cmds:
-      - task: artisan
-        vars: { CLI_ARGS: 'test {{.CLI_ARGS}} -c {{.CONFIG_DIR}}/pest.xml' }
-        silent: true
-
   pint:
     desc: 'Run `pint` command.'
     cmd:
@@ -95,6 +86,16 @@ tasks:
     silent: true
 
   # Work commands:
+
+  audit:
+    desc: 'Check dependencies for known vulnerabilities.'
+    aliases:
+      - a
+    cmds:
+      - task: composer
+        vars: { CLI_ARGS: 'audit --abandoned=report' }
+      - task: pnpm
+        vars: { CLI_ARGS: 'audit' }
 
   cache:clear:
     desc: 'Clear all Laravel caches'
@@ -153,9 +154,9 @@ tasks:
         vars: { CLI_ARGS: 'migrate --force' }
       - task: cache:clear
       - task: artisan
-        vars: { CLI_ARGS: 'reload' }
-      - task: artisan
         vars: { CLI_ARGS: 'optimize' }
+      - task: artisan
+        vars: { CLI_ARGS: 'reload' }
       - task: docs:generate
       - task: artisan
         vars: { CLI_ARGS: 'up' }
@@ -414,7 +415,7 @@ tasks:
     cmds:
       - task: pest
         vars: { CLI_ARGS: '--version' }
-      - task: artisan:test
+      - task: pest
         vars: { CLI_ARGS: '--testsuite=Feature {{.CLI_ARGS}} --parallel' }
 
   test:unit:
@@ -428,7 +429,7 @@ tasks:
     cmds:
       - task: pest
         vars: { CLI_ARGS: '--version' }
-      - task: artisan:test
+      - task: pest
         vars: { CLI_ARGS: '--testsuite=Unit {{.CLI_ARGS}} --parallel' }
 
   test:mutate:

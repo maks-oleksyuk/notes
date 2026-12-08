@@ -45,7 +45,10 @@ final class AppDefaultResponses extends Strategy
         $responses[] = $this->makeSimpleErrorResponse($endpointData, HttpFoundationResponse::HTTP_TOO_MANY_REQUESTS);
         $responses[] = $this->makeSimpleErrorResponse($endpointData, HttpFoundationResponse::HTTP_SERVICE_UNAVAILABLE);
 
-        return $responses;
+        return array_values(array_filter(
+            $responses,
+            fn (array $response): bool => $endpointData->responses->doesntContain('status', $response['status']),
+        ));
     }
 
     /**

@@ -162,6 +162,18 @@ describe('Scribe | AppDefaultResponses', function (): void {
         }
     });
 
+    it('does not add a default response for an already documented status', function (): void {
+        $endpointData = ExtractedEndpointData::fromRoute($this->route);
+        $endpointData->responses = new ScribeResponseCollection([
+            new ScribeResponse(['status' => HttpFoundationResponse::HTTP_TOO_MANY_REQUESTS]),
+        ]);
+
+        $responses = $this->scribeStrategy->__invoke($endpointData);
+
+        expect(array_keys($responses))->toBe([0])
+            ->and(array_column($responses, 'status'))->toBe([HttpFoundationResponse::HTTP_SERVICE_UNAVAILABLE]);
+    });
+
     it('casts json_encode false to string when encoding invalid UTF-8 data', function (): void {
         $endpointData = ExtractedEndpointData::fromRoute($this->route);
 
