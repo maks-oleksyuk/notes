@@ -11,6 +11,7 @@ use Filament\Notifications\Notification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Redirector;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\AbstractProvider;
 use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirectResponse;
 
 final readonly class SocialController
@@ -22,7 +23,13 @@ final readonly class SocialController
 
     public function redirect(SocialProvider $provider): SymfonyRedirectResponse
     {
-        return Socialite::driver($provider->value)->redirect();
+        $driver = Socialite::driver($provider->value);
+
+        if ($driver instanceof AbstractProvider) {
+            $driver->with($provider->redirectParameters());
+        }
+
+        return $driver->redirect();
     }
 
     public function callback(SocialProvider $provider): RedirectResponse

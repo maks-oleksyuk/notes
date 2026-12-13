@@ -28,7 +28,7 @@ final readonly class AuthenticateWithSocialAction
     {
         $socialUser = $this->fetchSocialUser($provider);
 
-        if (! $provider->hasVerifiedEmail($socialUser)) {
+        if ($provider->providesEmail() && ! $provider->hasVerifiedEmail($socialUser)) {
             throw SocialSignInException::unverifiedEmail($provider);
         }
 
@@ -71,6 +71,10 @@ final readonly class AuthenticateWithSocialAction
 
         if ($user instanceof User) {
             return $user;
+        }
+
+        if (! $provider->providesEmail()) {
+            throw SocialSignInException::noAccount($provider);
         }
 
         $user = User::query()->firstWhere('email', $socialUser->getEmail());

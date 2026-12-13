@@ -11,10 +11,7 @@ enum SocialProvider: string
     case Google = 'google';
     case Facebook = 'facebook';
     case GitHub = 'github';
-
-    // Telegram (OIDC) waits for https://github.com/SocialiteProviders/Providers/pull/1495 (icon: resources/icons/telegram.svg).
-    // It returns no email, so on enabling it accounts must match by provider id only (the old `providesEmail()` guard).
-    // case Telegram = 'telegram';
+    case Telegram = 'telegram';
 
     public function label(): string
     {
@@ -22,13 +19,35 @@ enum SocialProvider: string
             self::Google => 'Google',
             self::Facebook => 'Facebook',
             self::GitHub => 'GitHub',
-            // self::Telegram = 'Telegram';
+            self::Telegram => 'Telegram',
         };
     }
 
     public function isConfigured(): bool
     {
         return filled(config('services.'.$this->value.'.client_secret'));
+    }
+
+    /**
+     * Extra query parameters for the authorization page. Facebook has no account picker to ask for.
+     *
+     * @return array<string, string>
+     */
+    public function redirectParameters(): array
+    {
+        return match ($this) {
+            self::Google, self::GitHub => ['prompt' => 'select_account'],
+            self::Telegram => ['lang' => app()->getLocale()],
+            self::Facebook => [],
+        };
+    }
+
+    /**
+     * Without an email an account can only be matched by the provider id, never linked on first login.
+     */
+    public function providesEmail(): bool
+    {
+        return $this !== self::Telegram;
     }
 
     /**
@@ -40,6 +59,7 @@ enum SocialProvider: string
         return match ($this) {
             self::Google => ($user->getRaw()['email_verified'] ?? false) === true,
             self::Facebook, self::GitHub => filled($user->getEmail()),
+            self::Telegram => false,
         };
     }
 }

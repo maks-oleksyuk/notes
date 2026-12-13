@@ -9,10 +9,14 @@ use App\Http\Controllers\Auth\SocialController;
 use App\Models\SocialAccount;
 use App\Models\User;
 use Filament\Notifications\Notification;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\GithubProvider;
+use Laravel\Socialite\Two\GoogleProvider;
 use Laravel\Socialite\Two\User as SocialiteUser;
+use SocialiteProviders\OpenIDConnect\Providers\TelegramProvider;
 use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirectResponse;
 
 covers(AuthenticateWithSocialAction::class, SocialController::class, SocialSignInException::class, SocialProvider::class);
@@ -54,6 +58,47 @@ describe('Http | Controllers | Auth | Social', function (): void {
 
         $this->get(route('auth.redirect', $provider))->assertRedirect('https://provider.example/oauth');
     })->with(SocialProvider::cases());
+
+    it('resolves the Telegram driver from the OIDC connection', function (): void {
+        expect(Socialite::driver(SocialProvider::Telegram->value))->toBeInstanceOf(TelegramProvider::class);
+    });
+
+    it('passes extra parameters to the authorization page', function (SocialProvider $provider, string $driverClass, array $parameters): void {
+        $driver = Mockery::mock($driverClass);
+        $driver->shouldReceive('with')->with($parameters)->once()->andReturnSelf();
+        $driver->shouldReceive('redirect')->once()->andReturn(new RedirectResponse('https://provider.example/oauth'));
+
+        Socialite::shouldReceive('driver')->with($provider->value)->once()->andReturn($driver);
+
+        $this->get(route('auth.redirect', $provider))->assertRedirect('https://provider.example/oauth');
+    })->with([
+        'google asks for an account' => [SocialProvider::Google, GoogleProvider::class, ['prompt' => 'select_account']],
+        'github asks for an account' => [SocialProvider::GitHub, GithubProvider::class, ['prompt' => 'select_account']],
+        'telegram gets the app locale' => [SocialProvider::Telegram, TelegramProvider::class, ['lang' => 'en']],
+    ]);
+
+    it('logs in a Telegram user linked by provider id', function (): void {
+        $user = User::factory()->linkedTo(SocialProvider::Telegram, '42')->create();
+
+        mockSocialiteCallback(SocialProvider::Telegram, null, '42');
+
+        $this->get(callbackUrl(SocialProvider::Telegram))->assertRedirect(url('/admin'));
+
+        $this->assertAuthenticatedAs($user);
+    });
+
+    it('never links a Telegram account by email', function (): void {
+        User::factory()->create(['email' => 'member@example.com']);
+
+        mockSocialiteCallback(SocialProvider::Telegram, 'member@example.com', '42');
+
+        $this->get(callbackUrl(SocialProvider::Telegram))->assertRedirect(route('filament.admin.auth.login'));
+
+        Notification::assertNotified(__('auth/social.no_account', ['provider' => 'Telegram']));
+
+        $this->assertGuest();
+        $this->assertDatabaseCount(SocialAccount::class, 0);
+    });
 
     it('returns 404 for an unknown provider', function (): void {
         $this->get('/auth/myspace')->assertNotFound();
