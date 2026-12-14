@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\Auth\GoogleController;
+use App\Http\Controllers\Auth\SocialController;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn (): View => view('welcome'));
 
-Route::get('auth/google', [GoogleController::class, 'redirect'])->name('auth.google');
-Route::get('auth/google/callback', [GoogleController::class, 'callback'])
-    ->name('auth.google.callback')
-    ->middleware('throttle:google');
+Route::get('auth/{provider}', [SocialController::class, 'redirect'])->name('auth.redirect');
+Route::get('auth/{provider}/callback', [SocialController::class, 'callback'])
+    ->name('auth.callback')
+    ->middleware('throttle:social');

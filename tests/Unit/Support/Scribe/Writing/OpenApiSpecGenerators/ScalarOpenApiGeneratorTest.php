@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Support\Scribe\Writing\OpenApiSpecGenerators\ScalarOpenApiGenerator;
-use Illuminate\Contracts\Config\Repository;
 use Illuminate\Support\Collection;
 use Knuckles\Camel\Extraction\Metadata;
 use Knuckles\Camel\Output\OutputEndpointData;
@@ -13,16 +12,7 @@ use Symfony\Component\HttpFoundation\Request;
 covers(ScalarOpenApiGenerator::class);
 
 beforeEach(function (): void {
-    $configRepository = Mockery::mock(Repository::class);
-    $configRepository
-        ->shouldReceive('get')
-        ->with('scribe.groups.default')
-        ->andReturn('_UNGROUPED');
-
-    $this->generator = new ScalarOpenApiGenerator(
-        new DocumentationConfig,
-        $configRepository
-    );
+    $this->generator = new ScalarOpenApiGenerator(new DocumentationConfig);
 });
 
 describe('Scribe | ScalarOpenApiGenerator', function (): void {
@@ -38,7 +28,7 @@ describe('Scribe | ScalarOpenApiGenerator', function (): void {
         expect($value)->toBeInstanceOf(DocumentationConfig::class);
     });
 
-    it('adds tags and x-tagGroups for grouped endpoints with subgroups', function (): void {
+    it('nests subgroup tags under the group tag', function (): void {
         $endpoint1 = new OutputEndpointData([
             'uri' => '/auth',
             'httpMethods' => [Request::METHOD_GET],
@@ -64,29 +54,28 @@ describe('Scribe | ScalarOpenApiGenerator', function (): void {
             'endpoints' => [$endpoint1, $endpoint2],
         ]];
 
-        /** @var array{tags: list<array<string, string>>, 'x-tagGroups': list<array{name: string, tags: list<string>}>} $root */
+        /** @var array{tags: list<array<string, string>>} $root */
         $root = $this->generator->root([], $groupedEndpoints);
 
         expect($root)
             ->toHaveKey('tags')
             ->and($root['tags'])
-            ->toContain([
-                'name' => 'Users Authentication',
-                'x-displayName' => 'Authentication',
-                'description' => 'Endpoints related to auth',
-            ], [
-                'name' => 'Users Profiles',
-                'x-displayName' => 'Profiles',
-                'description' => 'User profile management',
-            ], [
-                'name' => '_UNGROUPED',
+            ->toBe([
+                ['name' => 'Users', 'description' => 'User operations'],
+                [
+                    'name' => 'Users Authentication',
+                    'parent' => 'Users',
+                    'x-displayName' => 'Authentication',
+                    'description' => 'Endpoints related to auth',
+                ],
+                [
+                    'name' => 'Users Profiles',
+                    'parent' => 'Users',
+                    'x-displayName' => 'Profiles',
+                    'description' => 'User profile management',
+                ],
             ])
-            ->and($root['x-tagGroups'][0])
-            ->toHaveKeys(['name', 'tags'])
-            ->and($root['x-tagGroups'][0]['name'])->toBe('Users')
-            ->and($root['x-tagGroups'][0]['tags'])
-            ->toContain('Users Authentication', 'Users Profiles', 'Users _UNGROUPED');
-
+            ->and($root)->not->toHaveKey('x-tagGroups');
     });
 
     it('continues processing endpoints after encountering one without subgroup', function (): void {
@@ -121,7 +110,7 @@ describe('Scribe | ScalarOpenApiGenerator', function (): void {
         expect(array_column($root['tags'], 'name'))->toContain('Mixed Valid');
     });
 
-    it('avoids duplicate subgroup tags using tagsHashmap', function (): void {
+    it('avoids duplicate subgroup tags across endpoints', function (): void {
         $metadata1 = new Metadata([
             'groupName' => 'Products',
             'subgroup' => 'Catalog',
@@ -159,11 +148,11 @@ describe('Scribe | ScalarOpenApiGenerator', function (): void {
 
         $tagNames = new Collection($root['tags'])->pluck('name');
 
-        expect($tagNames)->toContain('Products Catalog', 'Products Details', '_UNGROUPED')
+        expect($tagNames)->toContain('Products Catalog', 'Products Details')
             ->and($tagNames->filter(fn ($t): bool => $t === 'Products Catalog'))->toHaveCount(1);
     });
 
-    it('sorts tag names alphabetically within each tagGroup', function (): void {
+    it('sorts tag names alphabetically within each group', function (): void {
         $endpointA = new OutputEndpointData([
             'uri' => '/a',
             'httpMethods' => [Request::METHOD_GET],
@@ -187,42 +176,13 @@ describe('Scribe | ScalarOpenApiGenerator', function (): void {
             'endpoints' => [$endpointA, $endpointB],
         ]];
 
-        /** @var array{'x-tagGroups': list<array{name: string, tags: list<string>}>} $root */
+        /** @var array{tags: list<array<string, string>>} $root */
         $root = $this->generator->root([], $groupedEndpoints);
 
-        $tags = $root['x-tagGroups'][0]['tags'];
-        expect($tags)->toBe(['Sorted Alpha', 'Sorted Zeta', 'Sorted _UNGROUPED']);
+        expect(array_column($root['tags'], 'name'))->toBe(['Sorted', 'Sorted Alpha', 'Sorted Zeta']);
     });
 
-    it('handles case when x-tagGroups already exists and is an array', function (): void {
-        $endpoint = new OutputEndpointData([
-            'uri' => '/orders',
-            'httpMethods' => [Request::METHOD_GET],
-            'metadata' => new Metadata([
-                'groupName' => 'Orders',
-                'subgroup' => 'Checkout',
-            ]),
-        ]);
-
-        $groupedEndpoints = [[
-            'name' => 'Orders',
-            'description' => 'description',
-            'endpoints' => [$endpoint],
-        ]];
-
-        $root = [
-            'x-tagGroups' => [['name' => 'ExistingGroup', 'tags' => ['ExistingTag']]],
-        ];
-
-        /** @var array{'x-tagGroups': list<array{name: string, tags: list<string>}>} $result */
-        $result = $this->generator->root($root, $groupedEndpoints);
-
-        expect($result['x-tagGroups'])
-            ->toHaveCount(2)
-            ->and($result['x-tagGroups'][1]['name'])->toBe('Orders');
-    });
-
-    it('skips endpoints without subgroup', function (): void {
+    it('keeps endpoints without subgroup directly in the group', function (): void {
         $endpoint = new OutputEndpointData([
             'uri' => '/users',
             'httpMethods' => [Request::METHOD_GET],
@@ -237,11 +197,13 @@ describe('Scribe | ScalarOpenApiGenerator', function (): void {
             'endpoints' => [$endpoint],
         ]];
 
-        /** @var array{tags: list<array<string, string>>, 'x-tagGroups': list<array{name: string, tags: list<string>}>} $root */
+        /** @var array{tags: list<array<string, string>>} $root */
         $root = $this->generator->root([], $groupedEndpoints);
+        /** @var array{tags: list<string>} $pathItem */
+        $pathItem = $this->generator->pathItem([], $groupedEndpoints, $endpoint);
 
-        expect($root['tags'])->toContain(['name' => '_UNGROUPED'])
-            ->and($root['x-tagGroups'][0]['tags'])->toContain('Users _UNGROUPED');
+        expect($root['tags'])->toBe([['name' => 'Users', 'description' => 'User operations']])
+            ->and($pathItem['tags'])->toBe(['Users']);
     });
 
     it('does not duplicate tags if the same subgroup appears multiple times', function (): void {
@@ -277,20 +239,22 @@ describe('Scribe | ScalarOpenApiGenerator', function (): void {
         expect($count['Users Authentication'])->toBe(1);
     });
 
-    it('sets default subgroup when subgroup is :dataset', function (?string $subgroup): void {
-        $metadata = new Metadata([
-            'groupName' => 'Users',
-            'subgroup' => $subgroup,
-        ]);
+    it('keeps the first description of a subgroup', function (): void {
+        $endpoints = array_map(fn (string $description): OutputEndpointData => new OutputEndpointData([
+            'uri' => '/users',
+            'httpMethods' => [Request::METHOD_GET],
+            'metadata' => new Metadata([
+                'groupName' => 'Users',
+                'subgroup' => 'Profiles',
+                'subgroupDescription' => $description,
+            ]),
+        ]), ['First', 'Second']);
 
-        $method = new ReflectionMethod($this->generator, 'generateTagNameFromMetadata');
-        $tagName = $method->invoke($this->generator, $metadata);
+        /** @var array{tags: list<array<string, string>>} $root */
+        $root = $this->generator->root([], [['name' => 'Users', 'description' => '', 'endpoints' => $endpoints]]);
 
-        expect($tagName)->toBe('Users _UNGROUPED');
-    })->with([
-        'null' => [null],
-        'empty' => [''],
-    ]);
+        expect(array_column($root['tags'], 'description'))->toBe(['', 'First']);
+    });
 
     it('adds tags for pathItem method', function (): void {
         $endpoint = new OutputEndpointData([

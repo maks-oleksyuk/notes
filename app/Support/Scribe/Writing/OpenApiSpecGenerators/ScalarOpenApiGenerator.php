@@ -4,21 +4,12 @@ declare(strict_types=1);
 
 namespace App\Support\Scribe\Writing\OpenApiSpecGenerators;
 
-use Illuminate\Contracts\Config\Repository;
 use Knuckles\Camel\Extraction\Metadata;
 use Knuckles\Camel\Output\OutputEndpointData;
-use Knuckles\Scribe\Tools\DocumentationConfig;
 use Knuckles\Scribe\Writing\OpenApiSpecGenerators\OpenApiGenerator;
 
 final class ScalarOpenApiGenerator extends OpenApiGenerator
 {
-    public function __construct(
-        DocumentationConfig $config,
-        private readonly Repository $configRepository,
-    ) {
-        parent::__construct($config);
-    }
-
     /**
      * @param  array<string, mixed>  $root
      * @param  array<int, array{name: string, description: string, endpoints: array<OutputEndpointData>}>  $groupedEndpoints
@@ -28,13 +19,10 @@ final class ScalarOpenApiGenerator extends OpenApiGenerator
     public function root(array $root, array $groupedEndpoints): array
     {
         $tags = [];
-        $tagsHashmap = [];
-
-        /** @var string $defaultGroup */
-        $defaultGroup = $this->configRepository->get('scribe.groups.default');
 
         foreach ($groupedEndpoints as $groupedEndpoint) {
-            $grouped = [];
+            $groupName = $groupedEndpoint['name'];
+            $subgroups = [];
 
             foreach ($groupedEndpoint['endpoints'] as $endpoint) {
                 /** @var Metadata $metadata */
@@ -46,36 +34,20 @@ final class ScalarOpenApiGenerator extends OpenApiGenerator
 
                 $tagName = $this->generateTagNameFromMetadata($metadata);
 
-                if (in_array($tagName, $tagsHashmap, true)) {
-                    continue;
-                }
-
-                $tags[] = [
+                $subgroups[$tagName] ??= [
                     'name' => $tagName,
+                    'parent' => $groupName,
                     'x-displayName' => $metadata->subgroup,
                     'description' => $metadata->subgroupDescription,
                 ];
-                $grouped[] = $tagName;
-                $tagsHashmap[] = $tagName;
             }
 
-            sort($grouped, SORT_STRING);
+            ksort($subgroups, SORT_STRING);
 
-            if (! isset($root['x-tagGroups']) || ! is_array($root['x-tagGroups'])) {
-                $root['x-tagGroups'] = [];
-            }
-
-            $root['x-tagGroups'][] = [
-                'name' => $groupedEndpoint['name'],
-                'tags' => array_merge($grouped, [
-                    // Tag for an endpoint with a group but without a subgroup.
-                    $groupedEndpoint['name'].' '.$defaultGroup,
-                ]),
-            ];
+            $tags[] = ['name' => $groupName, 'description' => $groupedEndpoint['description']];
+            array_push($tags, ...array_values($subgroups));
         }
 
-        // set default(_UNGROUPED) tag.
-        $tags[] = ['name' => $defaultGroup];
         $root['tags'] = $tags;
 
         return $root;
@@ -98,12 +70,6 @@ final class ScalarOpenApiGenerator extends OpenApiGenerator
 
     private function generateTagNameFromMetadata(Metadata $metadata): string
     {
-        $subgroup = $metadata->subgroup;
-        if ($subgroup === null || $subgroup === '') {
-            /** @var string $subgroup */
-            $subgroup = $this->configRepository->get('scribe.groups.default');
-        }
-
-        return mb_trim($metadata->groupName.' '.$subgroup);
+        return mb_trim($metadata->groupName.' '.$metadata->subgroup);
     }
 }

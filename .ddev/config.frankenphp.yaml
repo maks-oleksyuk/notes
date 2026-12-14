@@ -15,6 +15,8 @@ webimage_extra_packages:
   - php-zts-apcu
   - php-zts-bcmath
   - php-zts-cli
+  - php-zts-curl
+  - php-zts-fileinfo
   - php-zts-ftp
   - php-zts-gd
   - php-zts-gettext

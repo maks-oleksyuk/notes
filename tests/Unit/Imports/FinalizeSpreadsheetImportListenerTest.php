@@ -50,7 +50,7 @@ describe('Import | Filament | FinalizeSpreadsheetImportListener', function (): v
 
         $listener->handle(new UserImporter);
 
-        $this->assertDatabaseCount(Import::class, 0);
+        $this->assertDatabaseEmpty(Import::class);
     });
 
     it('does not query the database when importId is null', function (): void {
@@ -220,6 +220,6 @@ describe('Import | Filament | FinalizeSpreadsheetImportListener', function (): v
 
         $listener->handleFailure(new UserImporter);
 
-        $this->assertDatabaseCount(Import::class, 0);
+        $this->assertDatabaseEmpty(Import::class);
     });
 });

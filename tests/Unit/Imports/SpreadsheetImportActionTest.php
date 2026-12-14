@@ -132,7 +132,7 @@ describe('Filament | Action | SpreadsheetImport', function (): void {
 
             $method->invoke($action, ['file' => '']);
 
-            $this->assertDatabaseCount(Import::class, 0);
+            $this->assertDatabaseEmpty(Import::class);
         });
 
         it('returns early without creating an import when the file path is not a string', function (): void {
@@ -141,7 +141,7 @@ describe('Filament | Action | SpreadsheetImport', function (): void {
 
             $method->invoke($action, ['file' => []]);
 
-            $this->assertDatabaseCount(Import::class, 0);
+            $this->assertDatabaseEmpty(Import::class);
         });
 
         it('records the import with zero total rows until finalization updates it', function (): void {

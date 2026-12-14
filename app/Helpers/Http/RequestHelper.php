@@ -17,9 +17,10 @@ final readonly class RequestHelper
     public static function parseStringIntoArray(string $inputString): array
     {
         return $inputString
-            |> (fn (string $str): array => explode(',', $str))
-            |> (fn (array $arr): array => array_map(trim(...), $arr))
-            |> array_filter(...)
+            // Arrow functions instead of `?`: pest-plugin-mutate crashes on partial application.
+            |> (fn (string $value): array => explode(',', $value))
+            |> (fn (array $items): array => array_map(trim(...), $items))
+            |> (fn (array $items): array => array_filter($items, fn (string $item): bool => $item !== ''))
             |> array_values(...);
     }
 
@@ -30,8 +31,9 @@ final readonly class RequestHelper
     {
         return $inputString
             |> self::parseStringIntoArray(...)
-            |> (fn (array $arr): array => array_filter($arr, is_numeric(...)))
-            |> (fn (array $arr): array => array_map(intval(...), $arr))
+            // Arrow functions instead of `?`: pest-plugin-mutate crashes on partial application.
+            |> (fn (array $items): array => array_filter($items, is_numeric(...)))
+            |> (fn (array $items): array => array_map(intval(...), $items))
             |> array_values(...);
     }
 }

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Enums\SocialProvider;
 use App\Enums\UserRole;
+use App\Models\SocialAccount;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -45,6 +47,17 @@ final class UserFactory extends Factory
         return $this->state(fn (array $attributes): array => [
             'email_verified_at' => null,
         ]);
+    }
+
+    /**
+     * Link the user to an external provider account.
+     */
+    public function linkedTo(SocialProvider $provider, string $providerId): self
+    {
+        return $this->has(
+            SocialAccount::factory()->state(['provider' => $provider, 'provider_id' => $providerId]),
+            'socialAccounts',
+        );
     }
 
     /**

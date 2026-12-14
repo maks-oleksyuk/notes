@@ -30,7 +30,7 @@ final class RouteServiceProvider extends ServiceProvider
         );
 
         RateLimiter::for(
-            'google',
+            'social',
             fn (Request $request): Limit => Limit::perMinute(30)->by((string) $request->ip())
         );
 

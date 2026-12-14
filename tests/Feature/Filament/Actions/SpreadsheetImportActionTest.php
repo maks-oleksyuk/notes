@@ -45,15 +45,13 @@ describe('Filament | Action | SpreadsheetImport', function (): void {
         livewire(ListUsers::class)
             ->mountAction('import')
             ->fillForm(['file' => [$file]])
-            ->assertNotNotified(
-                Notification::make()
-                    ->title(__('filament/import.errors.duplicate_headings.title'))
-                    ->warning(),
-            );
+            ->assertNotNotified();
     });
 
     it('discards an unreadable spreadsheet and notifies the user', function (): void {
-        $file = UploadedFile::fake()->createWithContent('broken.xlsx', 'definitely-not-a-real-xlsx');
+        Excel::shouldReceive('toArray')->once()->andThrow(new RuntimeException('unreadable'));
+
+        $file = UploadedFile::fake()->createWithContent('broken.xlsx', 'irrelevant');
 
         livewire(ListUsers::class)
             ->mountAction('import')
@@ -63,7 +61,9 @@ describe('Filament | Action | SpreadsheetImport', function (): void {
                     ->title(__('filament/import.errors.invalid_file.title'))
                     ->body(__('filament/import.errors.invalid_file.body'))
                     ->danger(),
-            );
+            )
+            ->assertSet('mountedActions.0.data.file', [])
+            ->assertSet('mountedActions.0.data._headings', []);
     });
 
     it('deletes a stored file that becomes unreadable when re-mapped to the field', function (): void {
@@ -186,7 +186,7 @@ describe('Filament | Action | SpreadsheetImport', function (): void {
             ->assertActionHalted('import');
 
         // The orphaned import row and its uploaded file are both cleaned up.
-        $this->assertDatabaseCount(Import::class, 0);
+        $this->assertDatabaseEmpty(Import::class);
         expect(Storage::disk('local')->allFiles('imports'))->toBeEmpty();
 
         // The failure is reported so the orphaned import is traceable.
