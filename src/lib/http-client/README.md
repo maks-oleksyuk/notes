@@ -5,9 +5,10 @@ Fetch wrapper with retries, timeout, and plugins (`auth`, `logger`,
 
 ## Adding a new API client
 
-Template to copy — `src/lib/api/dummyjson/`:
+Template to copy — `src/lib/api/dummyjson/` (client + base URL) with the cookie-session proxy from `src/lib/auth/`. For a
+backend that needs no login the proxy is the plain one below:
 
-```
+```text
 src/lib/api/<name>/
   base-url.ts      server: real backend; browser: your own proxy
   server-client.ts HttpClient that actually talks to the backend (server-only)
@@ -19,47 +20,47 @@ src/app/api/<name>/[...path]/route.ts   Route Handler proxy
 
 ```ts
 export function getMyApiBaseUrl(): string {
-    return typeof window === 'undefined'
-        ? 'https://real-backend.example.com' // server — direct
-        : '/api/my-api'; // browser — through your own proxy (no CORS, no leaked token)
+  return typeof window === 'undefined'
+    ? 'https://real-backend.example.com' // server — direct
+    : '/api/my-api'; // browser — through your own proxy (no CORS, no leaked token)
 }
 ```
 
 ### 2. `server-client.ts` — the only thing that actually hits the backend
 
 ```ts
-import {HttpClient} from '@/lib/http-client/core';
+import { HttpClient } from '@/lib/http-client/core';
 
-import {getMyApiBaseUrl} from './base-url';
+import { getMyApiBaseUrl } from './base-url';
 
 export const myApiServer = new HttpClient(getMyApiBaseUrl(), {
-    timeout: 10_000,
-    retry: {limit: 3},
+  timeout: 10_000,
+  retry: { limit: 3 },
 });
 ```
 
 ### 3. `route.ts` — the proxy
 
 ```ts
-import {myApiServer} from '@/lib/api/my-api/server-client';
-import {toNextJsProxyHandler} from '@/lib/http-client/next-proxy';
+import { myApiServer } from '@/lib/api/my-api/server-client';
+import { toNextJsProxyHandler } from '@/lib/http-client/next-proxy';
 
 export const dynamic = 'force-dynamic';
 
-export const {GET, POST, PATCH, PUT, DELETE} =
-    toNextJsProxyHandler(myApiServer);
+export const { GET, POST, PATCH, PUT, DELETE } =
+  toNextJsProxyHandler(myApiServer);
 ```
 
 ### 4. `client.ts` — the browser-side client
 
 ```ts
-import {HttpClient} from '@/lib/http-client/core';
+import { HttpClient } from '@/lib/http-client/core';
 
-import {getMyApiBaseUrl} from './base-url';
+import { getMyApiBaseUrl } from './base-url';
 
 export const myApi = new HttpClient(getMyApiBaseUrl(), {
-    timeout: 10_000,
-    retry: {limit: 3},
+  timeout: 10_000,
+  retry: { limit: 3 },
 });
 ```
 
@@ -69,16 +70,16 @@ backend.
 ## Plugins (optional)
 
 ```ts
-import {HttpClient} from '@/lib/http-client/core';
-import {auth, logger, sentry, validation} from '@/lib/http-client/plugins';
+import { HttpClient } from '@/lib/http-client/core';
+import { auth, logger, sentry, validation } from '@/lib/http-client/plugins';
 
 const api = new HttpClient(baseUrl, {
-    plugins: [logger({level: 'info'}), validation(), sentry()],
+  plugins: [logger({ level: 'info' }), validation(), sentry()],
 });
 ```
 
-- `auth(tokenProvider)` — Bearer token + auto-refresh on 401. Example provider:
-  `src/lib/api/dummyjson/auth/token-provider.ts`.
+- `auth(tokenProvider)` — Bearer token + auto-refresh on 401. Example provider: `sessionTokens` in `src/lib/auth/proxy.ts`
+  (the token lives in the Better Auth session cookie, server-side).
 - `logger` — logs requests to the console.
 - `validation()` + `schema: ZodType` in the request options — runtime response validation.
 - `sentry()` — reports errors to Sentry.

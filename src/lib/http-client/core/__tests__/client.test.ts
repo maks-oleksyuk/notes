@@ -17,7 +17,7 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-describe('HttpClient', () => {
+describe('httpClient', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
@@ -179,7 +179,7 @@ describe('HttpClient', () => {
     const recovery: ApiPlugin = {
       name: 'flaky-recovery',
       onError() {
-        throw 'not an Error instance'; // eslint-disable-line no-throw-literal
+        throw 'not an Error instance';
       },
     };
     const client = new HttpClient('https://api.test', {
@@ -403,16 +403,16 @@ describe('HttpClient', () => {
         name: 'recovery',
         // biome-ignore lint/suspicious/useAwait: must return a Promise (one branch returns a bare object) to satisfy ApiPlugin['onError'].
         async onError(error) {
-          if (error instanceof ApiError && error.status === 401) {
-            return {
-              data: { recovered: true },
-              status: 200,
-              statusText: '',
-              headers: recovered.headers,
-              url: 'x',
-              duration: 0,
-            };
-          }
+          return error instanceof ApiError && error.status === 401
+            ? {
+                data: { recovered: true },
+                status: 200,
+                statusText: '',
+                headers: recovered.headers,
+                url: 'x',
+                duration: 0,
+              }
+            : undefined;
         },
       };
       const client = new HttpClient('https://api.test', {
@@ -435,8 +435,12 @@ describe('HttpClient', () => {
       const recovery: ApiPlugin = {
         name: 'recovery',
         onError(error, context) {
-          if (!(error instanceof ApiError) || error.status !== 401) return;
-          if (context.options.authRetried) return;
+          if (!(error instanceof ApiError) || error.status !== 401) {
+            return;
+          }
+          if (context.options.authRetried) {
+            return;
+          }
           context.options.authRetried = true;
           return context.retry();
         },
@@ -564,9 +568,13 @@ describe('HttpClient', () => {
       let onRequestCalls = 0;
       const recovery: ApiPlugin = {
         name: 'recovery',
-        onRequest: () => void onRequestCalls++,
+        onRequest: () => {
+          onRequestCalls++;
+        },
         onError: (_err, { retry }) => {
-          if (calls > 1) return;
+          if (calls > 1) {
+            return;
+          }
           return retry();
         },
       };
@@ -583,7 +591,7 @@ describe('HttpClient', () => {
     });
   });
 
-  describe('GET dedup (CP-8, opt-in)', () => {
+  describe('get dedup (CP-8, opt-in)', () => {
     it('is off by default: concurrent identical GETs each hit the network', async () => {
       fetchMock.mockImplementation(async () => jsonResponse({ ok: true }));
       const client = new HttpClient('https://api.test');
@@ -758,7 +766,7 @@ describe('HttpClient', () => {
 
       await expect(client.get('/x')).rejects.toBe(boom);
       // onRequest runs before fetch — the network is never touched.
-      expect(fetchMock).toHaveBeenCalledTimes(0);
+      expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it('wraps a non-Error hook throw into an Error', async () => {
@@ -767,7 +775,6 @@ describe('HttpClient', () => {
       await expect(
         client.get('/x', {
           onRequest: () => {
-            // eslint-disable-next-line no-throw-literal
             throw 'string-boom';
           },
         }),
@@ -780,8 +787,7 @@ describe('HttpClient', () => {
       fetchMock.mockResolvedValue(jsonResponse({}, 503));
       const controller = new AbortController();
       const onFinalError = vi.fn();
-      // Aborts from the onRetry observer — after the retry decision, right
-      // before the backoff sleep would start.
+      // Aborts from the onRetry observer — after the retry decision, right before the backoff sleep would start.
       const aborter: ApiPlugin = {
         name: 'aborter',
         onRetry: () => controller.abort(),
@@ -805,8 +811,7 @@ describe('HttpClient', () => {
     it('falls back to a DOMException AbortError when the signal carries no reason', async () => {
       fetchMock.mockResolvedValue(jsonResponse({}, 503));
       const controller = new AbortController();
-      // Simulates a hand-rolled AbortSignal-like without a reason — a real
-      // AbortController.abort() always sets one.
+      // Simulates a hand-rolled AbortSignal-like without a reason — a real AbortController.abort() always sets one.
       Object.defineProperty(controller.signal, 'reason', { value: undefined });
       const aborter: ApiPlugin = {
         name: 'aborter',
