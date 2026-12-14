@@ -16,7 +16,7 @@ use Symfony\Component\Security\Http\Event\CheckPassportEvent;
  * Verifies the reCAPTCHA v3 token on password logins of the main firewall (OAuth logins are skipped).
  * Runs after the CSRF check (512) and before the password check (0).
  */
-#[AsEventListener(dispatcher: 'security.event_dispatcher.main', priority: 256)]
+#[AsEventListener(priority: 256, dispatcher: 'security.event_dispatcher.main')]
 final readonly class LoginRecaptchaListener
 {
     public const string ACTION = 'login';
@@ -29,8 +29,7 @@ final readonly class LoginRecaptchaListener
         private RequestStack $requestStack,
         #[Autowire(param: 'karser_recaptcha3.enabled')]
         private bool $enabled,
-    ) {
-    }
+    ) {}
 
     public function __invoke(CheckPassportEvent $event): void
     {

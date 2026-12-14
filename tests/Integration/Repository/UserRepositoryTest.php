@@ -48,6 +48,19 @@ final class UserRepositoryTest extends KernelTestCase
         $this->assertSame('maks', $found->username);
     }
 
+    public function testFindOneByEmail(): void
+    {
+        $user = new User();
+        $user->username = 'maks';
+        $user->email = 'maks@example.com';
+
+        $this->em->persist($user);
+        $this->em->flush();
+
+        $this->assertSame($user, $this->repository->findOneByEmail('maks@example.com'));
+        $this->assertNotInstanceOf(User::class, $this->repository->findOneByEmail('ghost@example.com'));
+    }
+
     public function testFindOneByUsernameReturnsNullWhenNotExists(): void
     {
         $result = $this->repository->findOneByUsername('ghost');

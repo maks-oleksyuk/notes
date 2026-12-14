@@ -41,7 +41,7 @@ final class UserRepository extends ServiceEntityRepository implements PasswordUp
 
         /** @var User[] $result */
         $result = $this->createQueryBuilder('u')
-            ->orderBy('u.id', 'ASC')
+            ->orderBy('u.id', \SortDirection::Ascending)
             ->setFirstResult($offset)
             ->setMaxResults($limit)
             ->getQuery()

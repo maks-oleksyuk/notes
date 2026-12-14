@@ -18,8 +18,7 @@ final readonly class MaintenanceKernelRequestSubscriber
         private bool $isMaintenance,
         private Environment $twig,
         private ?Profiler $profiler,
-    ) {
-    }
+    ) {}
 
     public function __invoke(RequestEvent $event): void
     {
@@ -31,7 +30,7 @@ final readonly class MaintenanceKernelRequestSubscriber
 
         $event->setResponse(new Response(
             $this->twig->render('system/maintenance.html.twig'),
-            Response::HTTP_SERVICE_UNAVAILABLE
+            Response::HTTP_SERVICE_UNAVAILABLE,
         ));
 
         $event->stopPropagation();

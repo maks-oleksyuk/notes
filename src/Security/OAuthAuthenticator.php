@@ -24,8 +24,7 @@ final class OAuthAuthenticator extends OAuth2Authenticator
         private readonly ClientRegistry $clientRegistry,
         private readonly OAuthUserResolver $resolver,
         private readonly UrlGeneratorInterface $urlGenerator,
-    ) {
-    }
+    ) {}
 
     public function supports(Request $request): bool
     {

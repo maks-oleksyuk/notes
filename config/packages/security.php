@@ -50,6 +50,7 @@ return App::config([
             'main' => [
                 'lazy' => true,
                 'provider' => 'app_user_provider',
+                'user_checker_on_refresh' => true,
                 'entry_point' => 'form_login',
                 'custom_authenticators' => [OAuthAuthenticator::class],
                 'form_login' => [

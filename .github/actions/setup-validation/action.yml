@@ -5,7 +5,7 @@ inputs:
   php:
     description: 'PHP version to install'
     required: true
-    default: '8.5'
+    default: '8.6'
 
   node:
     description: 'Node.js version to install'
@@ -69,7 +69,7 @@ runs:
       run: composer i --no-progress --no-scripts -qn --ansi;
 
     - name: '🟧 Setup pnpm & Node.js ${{ inputs.node }}'
-      uses: pnpm/setup@fa36a5ef7dcdefc3a7cb25655c122e00cf6e636e # v3.1.2
+      uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
       with:
         runtime: node@${{ inputs.node }}
         require-lockfile: true

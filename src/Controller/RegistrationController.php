@@ -18,8 +18,7 @@ final class RegistrationController extends AbstractController
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly UserPasswordHasherInterface $userPasswordHasher,
-    ) {
-    }
+    ) {}
 
     #[Route('/register', name: 'app_register')]
     public function register(Request $request): Response

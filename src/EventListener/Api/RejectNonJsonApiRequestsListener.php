@@ -15,8 +15,7 @@ final readonly class RejectNonJsonApiRequestsListener
 {
     public function __construct(
         private Environment $twig,
-    ) {
-    }
+    ) {}
 
     public function __invoke(RequestEvent $event): void
     {

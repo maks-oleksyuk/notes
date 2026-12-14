@@ -13,6 +13,11 @@ return App::config([
     ],
 
     'framework' => [
-        'profiler' => true,
+        'profiler' => [
+            'excluded_paths' => [
+                '^/\.well-known/',
+                '^/favicon\.ico$',
+            ],
+        ],
     ],
 ]);

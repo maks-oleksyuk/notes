@@ -23,6 +23,5 @@ final class UserIdentity
         #[ORM\Id]
         #[ORM\Column(length: 191)]
         public string $providerUserId,
-    ) {
-    }
+    ) {}
 }

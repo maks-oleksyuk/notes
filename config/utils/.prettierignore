@@ -6,6 +6,7 @@
 AGENTS.md
 LICENSE.md
 composer.lock
+../schema.json
 dist
 local
 pnpm-lock.yaml

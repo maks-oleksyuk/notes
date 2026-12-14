@@ -45,6 +45,13 @@ final class OAuthControllerTest extends WebTestCase
         self::assertResponseRedirects('/login');
     }
 
+    public function testCheckIsInterceptedByAuthenticator(): void
+    {
+        $this->expectException(\LogicException::class);
+
+        new OAuthController()->check();
+    }
+
     public function testUnknownProviderIsNotFound(): void
     {
         $client = self::createClient();

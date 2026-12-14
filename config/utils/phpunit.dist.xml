@@ -41,11 +41,19 @@
             <directory>../../src</directory>
         </include>
 
+        <exclude>
+            <directory>../../src/Migrations</directory>
+        </exclude>
+
         <deprecationTrigger>
             <function>trigger_deprecation</function>
             <method>Doctrine\Deprecations\Deprecation::trigger</method>
             <method>Doctrine\Deprecations\Deprecation::delegateTriggerToBackend</method>
         </deprecationTrigger>
+
+        <issueTriggerResolvers>
+            <issueTriggerResolver className="Symfony\Bridge\PhpUnit\DebugClassLoaderIssueTriggerResolver" />
+        </issueTriggerResolvers>
     </source>
 
     <extensions>

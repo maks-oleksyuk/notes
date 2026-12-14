@@ -1,13 +1,7 @@
 {% props provider %}
 
-{# ea:Button renders its content block twice, so render the icon once here and pass the markup in #}
-{% set content %}
-    <span class="d-grid justify-content-center align-items-center gap-2 lh-1" style="grid-template-columns: 20px minmax(11em, max-content)">
-        {{ component('Icon:' ~ provider.name, {class: 'd-block overflow-visible'}) }}
-        <span>{{ ('login.' ~ provider.value)|trans(domain: 'admin') }}</span>
-    </span>
-{% endset %}
+{% set label = ('login.' ~ provider.value)|trans(domain: 'admin') %}
 
-<twig:ea:Button htmlElement="a" href="{{ path('auth_oauth', {provider: provider.value}) }}" variant="outline" size="lg" isBlock class="mt-3" label:class="flex-fill">
-    {{ content }}
+<twig:ea:Button htmlElement="a" href="{{ path('auth_oauth', {provider: provider.value}) }}" variant="outline" size="lg" class="flex-fill justify-content-center" title="{{ label }}" aria-label="{{ label }}">
+    {{ component('Icon:' ~ provider.name, {class: 'd-block overflow-visible', width: '20', height: '20'}) }}
 </twig:ea:Button>

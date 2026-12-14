@@ -10,6 +10,7 @@ use Karser\Recaptcha3Bundle\ReCaptcha\RequestMethod;
 use Karser\Recaptcha3Bundle\ReCaptcha\RequestParameters;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -26,10 +27,9 @@ final class LoginRecaptchaListenerTest extends TestCase
 {
     private const string VALID = '{"success": true, "score": 0.9, "action": "login"}';
 
+    #[DoesNotPerformAssertions]
     public function testPassesWithValidToken(): void
     {
-        $this->expectNotToPerformAssertions();
-
         $this->listener(self::VALID, 'token')($this->passwordLogin());
     }
 
@@ -52,17 +52,15 @@ final class LoginRecaptchaListenerTest extends TestCase
         $this->listener($googleResponse, $token)($this->passwordLogin());
     }
 
+    #[DoesNotPerformAssertions]
     public function testSkipsWhenDisabled(): void
     {
-        $this->expectNotToPerformAssertions();
-
         $this->listener('{"success": false}', '', enabled: false)($this->passwordLogin());
     }
 
+    #[DoesNotPerformAssertions]
     public function testSkipsNonPasswordLogins(): void
     {
-        $this->expectNotToPerformAssertions();
-
         $event = new CheckPassportEvent(
             $this->createStub(AuthenticatorInterface::class),
             new SelfValidatingPassport(new UserBadge('oauth-user')),
@@ -74,9 +72,9 @@ final class LoginRecaptchaListenerTest extends TestCase
     private function listener(string $googleResponse, string $token, bool $enabled = true): LoginRecaptchaListener
     {
         $recaptcha = new ReCaptcha('secret', new readonly class($googleResponse) implements RequestMethod {
-            public function __construct(private string $response)
-            {
-            }
+            public function __construct(
+                private string $response,
+            ) {}
 
             public function submit(RequestParameters $params): string
             {
@@ -85,8 +83,7 @@ final class LoginRecaptchaListenerTest extends TestCase
         });
         $recaptcha->setScoreThreshold(0.5);
 
-        $requestStack = new RequestStack();
-        $requestStack->push(Request::create('/login', Request::METHOD_POST, [LoginRecaptchaListener::TOKEN_FIELD => $token]));
+        $requestStack = new RequestStack([Request::create('/login', Request::METHOD_POST, [LoginRecaptchaListener::TOKEN_FIELD => $token])]);
 
         return new LoginRecaptchaListener($recaptcha, $requestStack, $enabled);
     }

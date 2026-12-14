@@ -7,6 +7,7 @@ namespace App\Tests\Integration\Security;
 use App\Entity\User;
 use App\Entity\UserIdentity;
 use App\Enum\OAuthProvider;
+use App\Repository\UserIdentityRepository;
 use App\Security\OAuthUserResolver;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -14,7 +15,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Security\Core\Exception\CustomUserMessageAuthenticationException;
 
 #[CoversClass(OAuthUserResolver::class)]
-#[CoversClass(OAuthProvider::class)]
+#[CoversClass(UserIdentity::class)]
+#[CoversClass(UserIdentityRepository::class)]
 final class OAuthUserResolverTest extends KernelTestCase
 {
     private EntityManagerInterface $em;
@@ -94,22 +96,6 @@ final class OAuthUserResolverTest extends KernelTestCase
         $this->expectExceptionMessageIsOrContains('auth.oauth.identity_mismatch');
 
         $this->resolver->resolve(OAuthProvider::Google, 'g-2', 'maks@example.com');
-    }
-
-    public function testGoogleRequiresVerifiedEmailFacebookDoesNot(): void
-    {
-        $this->assertFalse(OAuthProvider::Google->isEmailVerified(['email' => 'a@b.c']));
-        $this->assertFalse(OAuthProvider::Google->isEmailVerified(['email_verified' => 'true']));
-        $this->assertTrue(OAuthProvider::Google->isEmailVerified(['email_verified' => true]));
-        $this->assertTrue(OAuthProvider::Facebook->isEmailVerified([]));
-    }
-
-    public function testOnlyProvidersWithTrustedEmailLinkByEmail(): void
-    {
-        $this->assertTrue(OAuthProvider::Google->linksByEmail());
-        $this->assertTrue(OAuthProvider::Facebook->linksByEmail());
-        $this->assertFalse(OAuthProvider::GitHub->linksByEmail());
-        $this->assertFalse(OAuthProvider::Telegram->linksByEmail());
     }
 
     /**

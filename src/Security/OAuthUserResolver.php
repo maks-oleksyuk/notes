@@ -24,8 +24,7 @@ final readonly class OAuthUserResolver
         private UserIdentityRepository $identities,
         private UserRepository $users,
         private EntityManagerInterface $em,
-    ) {
-    }
+    ) {}
 
     public function resolve(OAuthProvider $provider, string $providerUserId, ?string $email): User
     {

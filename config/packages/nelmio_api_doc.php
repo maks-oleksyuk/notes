@@ -8,7 +8,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 return App::config([
     'nelmio_api_doc' => [
-        'type_info' => true,
         'documentation' => [
             'info' => [
                 'title' => 'Symfony Notes | API Documentation',
