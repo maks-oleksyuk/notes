@@ -37,6 +37,7 @@ return RectorConfig::configure()
     ->withPhpSets(php86: true)
     ->withComposerBased(
         laravel: true,
+        pest: true,
     )
     ->withImportNames(
         importShortClasses: false,
@@ -58,8 +59,6 @@ return RectorConfig::configure()
     ->withSets([
         LaravelSetList::LARAVEL_ARRAYACCESS_TO_METHOD_CALL,
         LaravelSetList::LARAVEL_ARRAY_STR_FUNCTION_TO_STATIC_CALL,
-        // LaravelSetList::LARAVEL_CODE_QUALITY,
-        // LaravelSetList::LARAVEL_COLLECTION,
         LaravelSetList::LARAVEL_CONTAINER_STRING_TO_FULLY_QUALIFIED_NAME,
         LaravelSetList::LARAVEL_ELOQUENT_MAGIC_METHOD_TO_QUERY_BUILDER,
         LaravelSetList::LARAVEL_FACADE_ALIASES_TO_FULL_NAMES,
@@ -67,8 +66,6 @@ return RectorConfig::configure()
         LaravelSetList::LARAVEL_IF_HELPERS,
         LaravelSetList::LARAVEL_LEGACY_FACTORIES_TO_CLASSES,
         LaravelSetList::LARAVEL_STATIC_TO_INJECTION,
-        // LaravelSetList::LARAVEL_TESTING,
-        // LaravelSetList::LARAVEL_TYPE_DECLARATIONS,
         PestSetList::CODING_STYLE,
     ])
     ->withConfiguredRule(RemoveDumpDataDeadCodeRector::class, [])

@@ -97,7 +97,7 @@ describe('Http | Controllers | Auth | Social', function (): void {
         Notification::assertNotified(__('auth/social.no_account', ['provider' => 'Telegram']));
 
         $this->assertGuest();
-        $this->assertDatabaseCount(SocialAccount::class, 0);
+        $this->assertDatabaseEmpty(SocialAccount::class);
     });
 
     it('returns 404 for an unknown provider', function (): void {
@@ -160,7 +160,7 @@ describe('Http | Controllers | Auth | Social', function (): void {
         Notification::assertNotified(__('auth/social.no_account', ['provider' => $provider->label()]));
 
         $this->assertGuest();
-        $this->assertDatabaseCount(User::class, 0);
+        $this->assertDatabaseEmpty(User::class);
     })->with('email providers');
 
     it('rejects login when the email is linked to a different provider account', function (SocialProvider $provider): void {
@@ -191,7 +191,7 @@ describe('Http | Controllers | Auth | Social', function (): void {
         Notification::assertNotified(__('auth/social.unverified_email', ['provider' => $provider->label()]));
 
         $this->assertGuest();
-        $this->assertDatabaseCount(SocialAccount::class, 0);
+        $this->assertDatabaseEmpty(SocialAccount::class);
     })->with([
         'google flag false' => [SocialProvider::Google, 'member@example.com', ['email_verified' => false]],
         'google flag missing' => [SocialProvider::Google, 'member@example.com', []],

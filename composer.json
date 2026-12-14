@@ -7,7 +7,7 @@
         "php": "^8.6",
         "chrome-php/chrome": "^1.17.1",
         "filament/filament": "^5.12.6",
-        "grazulex/laravel-apiroute": "^2.7",
+        "grazulex/laravel-apiroute": "^2.7.1",
         "knuckleswtf/scribe": "^5.11",
         "laravel/framework": "^13.46",
         "laravel/nightwatch": "^1.30.7",
@@ -27,7 +27,6 @@
     },
     "require-dev": {
         "barryvdh/laravel-ide-helper": "^3.8",
-        "driftingly/rector-laravel": "^2.7.3",
         "fakerphp/faker": "^1.24.1",
         "fruitcake/laravel-debugbar": "^4.4.5",
         "larastan/larastan": "^3.16",
@@ -45,6 +44,7 @@
         "php-mock/php-mock-phpunit": "^2.17",
         "phpstan/phpstan-deprecation-rules": "^2.0.7",
         "phpstan/phpstan-mockery": "^2.0.1",
+        "rector/rector": "^2.9",
         "spatie/pest-plugin-route-testing": "^1.2.1"
     },
     "autoload": {
