@@ -186,7 +186,7 @@ describe('Filament | Action | SpreadsheetImport', function (): void {
             ->assertActionHalted('import');
 
         // The orphaned import row and its uploaded file are both cleaned up.
-        $this->assertDatabaseCount(Import::class, 0);
+        $this->assertDatabaseEmpty(Import::class);
         expect(Storage::disk('local')->allFiles('imports'))->toBeEmpty();
 
         // The failure is reported so the orphaned import is traceable.

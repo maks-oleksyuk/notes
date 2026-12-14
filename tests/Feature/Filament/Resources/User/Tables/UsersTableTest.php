@@ -71,7 +71,7 @@ describe('Filament | User Table', function (): void {
     });
 
     it('applies the `name` filter correctly', function (): void {
-        $users = User::factory(5)->create();
+        $users = User::factory()->count(5)->create();
         $filteredUser = $users->firstOrFail();
         $nonFilteredUsers = $users->reject(fn ($user): bool => $user->name === $filteredUser->name);
 
@@ -87,7 +87,7 @@ describe('Filament | User Table', function (): void {
     });
 
     it('applies the `email` filter correctly', function (): void {
-        $users = User::factory(5)->create();
+        $users = User::factory()->count(5)->create();
         $filteredUser = $users->firstOrFail();
         $nonFilteredUsers = $users->reject(fn ($user): bool => $user->email === $filteredUser->email);
 

@@ -111,7 +111,7 @@ jobs:
           onlyRemoveDeployments: true
 
       - name: '🗑 Delete workflow runs'
-        uses: Mattraks/delete-workflow-runs@b3018382ca039b53d238908238bd35d1fb14f8ee # v2.1.0
+        uses: Mattraks/delete-workflow-runs@93cc6b310f2e1f16ade2cf51be59f08a95475721 # v2.1.1
         with:
           retain_days: 7
           keep_minimum_runs: 1
@@ -129,7 +129,7 @@ jobs:
         run: echo "Trigger deploy here (demo mode)"
 
       # - name: '🌐 Dokploy | ${{ needs.resolve.outputs.deploy_name }}'
-      #  uses: benbristow/dokploy-deploy-action@0.2.2
+      #  uses: benbristow/dokploy-deploy-action@0739f8d0954eefe6d73de3ca38ea6ffa75afb0ee # 0.3.0
       #  with:
       #    dokploy_url: ${{ secrets.DOKPLOY_URL }}
       #    api_token: ${{ secrets.DOKPLOY_TOKEN }}
