@@ -1,8 +1,9 @@
-FROM serversideup/php:8.5-fpm-nginx
+FROM serversideup/php:8.6-fpm-nginx
 
 USER root
 
-RUN install-php-extensions mysqli exif imagick intl
+# ponytail: imagick 3.8.1 does not compile on PHP 8.6 (XtOffsetOf removed); pin master commit with the fix until a 3.8.2 release
+RUN install-php-extensions mysqli exif Imagick/imagick@6e058f221 intl
 
 RUN sh -c "$(curl -s --location https://taskfile.dev/install.sh)" -- -d -b /usr/local/bin > /dev/null 2>&1
 

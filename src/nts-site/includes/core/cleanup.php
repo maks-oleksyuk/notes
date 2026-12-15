@@ -6,8 +6,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-// Hide the Bedrock "search engine indexing discouraged" admin notice.
+/*
+ * Bedrock
+ */
+
+// Hide the "search engine indexing discouraged" admin notice.
 add_filter( 'roots/bedrock/disallow_indexing_admin_notice', '__return_false' );
+
+/*
+ * Admin UI
+ */
 
 // Remove the "Help" tab/dropdown from the top of every admin screen.
 add_action(
@@ -18,7 +26,20 @@ add_action(
 	}
 );
 
-// Updates are managed via Composer, so the disabled "Background updates" Site Health test is expected, not a problem.
+// Remove the "Welcome" and "WordPress Events and News" dashboard widgets.
+add_action(
+	'wp_dashboard_setup',
+	function () {
+		remove_action( 'welcome_panel', 'wp_welcome_panel' );
+		remove_meta_box( 'dashboard_primary', 'dashboard', 'side' );
+	}
+);
+
+/*
+ * Site Health
+ */
+
+// Updates are managed via Composer, so the disabled "Background updates" test is expected, not a problem.
 // The site-health.js widget fetches this test over REST (not the synchronous `site_status_test_result`
 // filter path), so it has to be patched on the REST response itself.
 add_filter(
@@ -28,6 +49,7 @@ add_filter(
 			return $response;
 		}
 
+		$response       = rest_ensure_response( $response );
 		$data           = $response->get_data();
 		$data['label']  = __( 'Background updates are disabled (managed via Composer)', 'nts-site' );
 		$data['status'] = 'good';

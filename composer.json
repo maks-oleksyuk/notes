@@ -4,23 +4,23 @@
 	"license": "GPL-3.0-or-later",
 	"type": "project",
 	"require": {
-		"php": "^8.5",
-		"composer/installers": "^2.3",
+		"php": "^8.6",
+		"composer/installers": "^2.4",
 		"oscarotero/env": "^2.1.1",
 		"roots/bedrock-autoloader": "^1.1",
 		"roots/bedrock-disallow-indexing": "^2.1",
-		"roots/wordpress": "^7.0.3",
+		"roots/wordpress": "^7.2",
 		"roots/wp-config": "^1",
-		"vlucas/phpdotenv": "^5.6.4",
+		"vlucas/phpdotenv": "^5.8.1",
 		"wordpress-notes/nts-site": "^1.0@dev",
-		"wpackagist-plugin/adminify": "^4.2.25",
-		"wpackagist-theme/twentytwentyfive": "^1.5",
-		"wpengine/advanced-custom-fields": "^6.8.7"
+		"wpackagist-plugin/adminify": "^4.3.6",
+		"wpackagist-theme/ipsum": "^1.0",
+		"wpengine/advanced-custom-fields": "^6.8.13.1"
 	},
 	"require-dev": {
 		"phpcompatibility/phpcompatibility-wp": "^2.1.8",
 		"wp-coding-standards/wpcs": "^3.4.1",
-		"wpackagist-plugin/plugin-check": "^2"
+		"wpackagist-plugin/plugin-check": "^2.2"
 	},
 	"repositories": [
 		{

@@ -4,7 +4,7 @@ docroot: web
 database:
   type: mariadb
   version: '12.3'
-php_version: '8.5'
+php_version: '8.6'
 host_db_port: '57955'
 nodejs_version: '26'
 webserver_type: nginx-fpm

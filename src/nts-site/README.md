@@ -1,10 +1,10 @@
 # NTS Site
 
-Tested up to: 7.0
+Tested up to: 7.2
 
 Stable tag: 1.0.0
 
-Requires PHP: 8.5
+Requires PHP: 8.6
 
 License: GPL-3.0-or-later
 
