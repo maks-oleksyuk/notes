@@ -3,8 +3,10 @@
 .dokploy
 .github
 .pnpm-store
+AGENTS.md
 LICENSE.md
 composer.lock
+../schema.json
 dist
 local
 pnpm-lock.yaml

@@ -27,6 +27,11 @@ final class UserRepository extends ServiceEntityRepository implements PasswordUp
         return $this->findOneBy(['username' => $username]);
     }
 
+    public function findOneByEmail(string $email): ?User
+    {
+        return $this->findOneBy(['email' => $email]);
+    }
+
     /**
      * @return User[]
      */
@@ -36,7 +41,7 @@ final class UserRepository extends ServiceEntityRepository implements PasswordUp
 
         /** @var User[] $result */
         $result = $this->createQueryBuilder('u')
-            ->orderBy('u.id', 'ASC')
+            ->orderBy('u.id', \SortDirection::Ascending)
             ->setFirstResult($offset)
             ->setMaxResults($limit)
             ->getQuery()
@@ -54,7 +59,7 @@ final class UserRepository extends ServiceEntityRepository implements PasswordUp
             throw new UnsupportedUserException(\sprintf('Instances of "%s" are not supported.', $user::class));
         }
 
-        $user->setPassword($newHashedPassword);
+        $user->password = $newHashedPassword;
         $this->getEntityManager()->persist($user);
         $this->getEntityManager()->flush();
     }

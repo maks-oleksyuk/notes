@@ -6,6 +6,7 @@ use PhpCsFixer\Runner\Parallel\ParallelConfigFactory;
 
 return new PhpCsFixer\Config()
     ->setRiskyAllowed(true)
+    ->setUnsupportedPhpVersionAllowed(true)
     ->setRules([
         '@Symfony' => true,
         '@Symfony:risky' => true,
@@ -16,13 +17,18 @@ return new PhpCsFixer\Config()
         'mb_str_functions' => true,
         'no_superfluous_elseif' => true,
         'no_useless_else' => true,
+        'multiline_promoted_properties' => true,
         'no_useless_return' => true,
         'ordered_interfaces' => true,
         'php_unit_strict' => true,
         'protected_to_private' => true,
         'self_static_accessor' => true,
+        'single_line_empty_body' => true,
         'strict_comparison' => true,
         'strict_param' => true,
+        'trailing_comma_in_multiline' => [
+            'elements' => ['arguments', 'array_destructuring', 'arrays', 'match', 'parameters'],
+        ],
     ])
     ->setFinder(new PhpCsFixer\Finder()
         ->in(__DIR__ . '/../../bin')

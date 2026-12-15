@@ -25,6 +25,7 @@ final class DashboardController extends AbstractDashboardController
     {
         return parent::configureDashboard()
             ->setTitle('Symfony Notes')
+            ->setFaviconPath('/favicon.ico')
             ->setDefaultColorScheme(ColorScheme::AUTO);
     }
 

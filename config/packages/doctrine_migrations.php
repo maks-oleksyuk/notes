@@ -6,10 +6,10 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 return App::config([
     'doctrine_migrations' => [
-        'migrations_paths' => [
-            'DoctrineMigrations' => param('kernel.project_dir').'/migrations',
-        ],
+        'enable_service_migrations' => true,
 
-        'enable_profiler' => false,
+        'migrations_paths' => [
+            'App\Migrations' => param('kernel.project_dir').'/src/Migrations',
+        ],
     ],
 ]);

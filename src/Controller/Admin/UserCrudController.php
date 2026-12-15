@@ -12,6 +12,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\EmailField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 
 /**
@@ -47,6 +48,7 @@ final class UserCrudController extends AbstractCrudController
             ->hideOnForm();
         yield LinkedTextField::new('username')
             ->renderAsLinkToEntity();
+        yield EmailField::new('email');
         yield ChoiceField::new('roles')
             ->setChoices(array_column(UserRole::cases(), 'value', 'name'))
             ->allowMultipleChoices()

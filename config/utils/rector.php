@@ -16,8 +16,8 @@ return RectorConfig::configure()
         __DIR__.'/../../config/bundles.php',
         __DIR__.'/../../config/reference.php',
     ])
-    ->withPhpVersion(PhpVersion::PHP_85)
-    ->withPhpSets(php85: true)
+    ->withPhpVersion(PhpVersion::PHP_86)
+    ->withPhpSets(php86: true)
     ->withComposerBased(
         twig: true,
         doctrine: true,
@@ -31,8 +31,6 @@ return RectorConfig::configure()
         typeDeclarations: true,
         typeDeclarationDocblocks: true,
         privatization: true,
-        instanceOf: true,
-        earlyReturn: true,
         rectorPreset: true,
         phpunitCodeQuality: true,
         doctrineCodeQuality: true,
@@ -52,5 +50,5 @@ return RectorConfig::configure()
     ->withParallel()
     ->withCache(
         __DIR__.'/../../var/cache/rector',
-        FileCacheStorage::class
+        FileCacheStorage::class,
     );
