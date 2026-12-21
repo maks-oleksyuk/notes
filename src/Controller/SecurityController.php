@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Enum\OAuthProvider;
 use App\EventListener\LoginRecaptchaListener;
 use Karser\Recaptcha3Bundle\Form\Recaptcha3Type;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -14,8 +16,18 @@ use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 
 final class SecurityController extends AbstractController
 {
+    /**
+     * @param array<string, list<string>> $oauthKeys client id and secret per OAuthProvider value
+     */
     public function __construct(
         private readonly AuthenticationUtils $authenticationUtils,
+        #[Autowire([
+            'google' => ['%env(GOOGLE_CLIENT_ID)%', '%env(GOOGLE_CLIENT_SECRET)%'],
+            'facebook' => ['%env(FACEBOOK_CLIENT_ID)%', '%env(FACEBOOK_CLIENT_SECRET)%'],
+            'github' => ['%env(GITHUB_CLIENT_ID)%', '%env(GITHUB_CLIENT_SECRET)%'],
+            'telegram' => ['%env(TELEGRAM_CLIENT_ID)%', '%env(TELEGRAM_CLIENT_SECRET)%'],
+        ])]
+        private readonly array $oauthKeys,
     ) {}
 
     #[Route(path: '/login', name: 'app_login')]
@@ -29,6 +41,11 @@ final class SecurityController extends AbstractController
         $lastUsername = $this->authenticationUtils->getLastUsername();
 
         return $this->render('security/login.html.twig', [
+            'oauth_providers' => array_filter(
+                OAuthProvider::cases(),
+                fn (OAuthProvider $provider): bool => !\in_array('', $this->oauthKeys[$provider->value], true),
+            ),
+
             // parameters usually defined in Symfony login forms
             'error' => $error,
             'last_username' => $lastUsername,

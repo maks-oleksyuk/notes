@@ -7,9 +7,11 @@
 {% endblock %}
 
 {% block login_form_footer %}
-    <div class="d-flex gap-2 mt-3">
-        {% for provider in enum('App\\Enum\\OAuthProvider').cases() %}
-            <twig:Button:OAuthSignIn :provider="provider" />
-        {% endfor %}
-    </div>
+    {% if oauth_providers %}
+        <twig:ea:ButtonGroup class="d-flex mt-3">
+            {% for provider in oauth_providers %}
+                <twig:Button:OAuthSignIn :provider="provider" />
+            {% endfor %}
+        </twig:ea:ButtonGroup>
+    {% endif %}
 {% endblock %}

@@ -23,6 +23,30 @@ final class OAuthControllerTest extends WebTestCase
         self::assertSelectorExists(\sprintf('a[href="/auth/%s"]', $provider));
     }
 
+    public function testLoginPageHidesButtonOfProviderWithoutKeys(): void
+    {
+        $env = [$_ENV, $_SERVER];
+        $telegramId = getenv('TELEGRAM_CLIENT_ID');
+        // One variable is empty and one is missing.
+        $_ENV['GITHUB_CLIENT_SECRET'] = '';
+        unset($_ENV['TELEGRAM_CLIENT_ID'], $_SERVER['TELEGRAM_CLIENT_ID']);
+        putenv('TELEGRAM_CLIENT_ID');
+
+        try {
+            $client = self::createClient();
+            $client->request(Request::METHOD_GET, '/login');
+
+            self::assertSelectorNotExists('a[href="/auth/github"]');
+            self::assertSelectorNotExists('a[href="/auth/telegram"]');
+            self::assertSelectorExists('a[href="/auth/google"]');
+        } finally {
+            [$_ENV, $_SERVER] = $env;
+            if (false !== $telegramId) {
+                putenv('TELEGRAM_CLIENT_ID='.$telegramId);
+            }
+        }
+    }
+
     /**
      * @param non-empty-string $authorizationUrl
      */
