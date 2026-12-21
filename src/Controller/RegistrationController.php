@@ -18,8 +18,7 @@ final class RegistrationController extends AbstractController
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly UserPasswordHasherInterface $userPasswordHasher,
-    ) {
-    }
+    ) {}
 
     #[Route('/register', name: 'app_register')]
     public function register(Request $request): Response
@@ -31,7 +30,7 @@ final class RegistrationController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             /** @var string $plainPassword */
             $plainPassword = $form->get('password')->getData();
-            $user->setPassword($this->userPasswordHasher->hashPassword($user, $plainPassword));
+            $user->password = $this->userPasswordHasher->hashPassword($user, $plainPassword);
 
             $this->em->persist($user);
             $this->em->flush();

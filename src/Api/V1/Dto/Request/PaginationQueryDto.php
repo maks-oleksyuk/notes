@@ -15,6 +15,5 @@ final class PaginationQueryDto
         public int $page = 1,
         #[Assert\Positive(message: 'Limit must be greater than 0')]
         public int $limit = self::DEFAULT_LIMIT,
-    ) {
-    }
+    ) {}
 }

@@ -23,8 +23,7 @@ final class UserApiController extends AbstractController
     public function __construct(
         private readonly UserRepository $userRepository,
         private readonly ObjectMapperInterface $objectMapper,
-    ) {
-    }
+    ) {}
 
     #[OA\Get(summary: 'List users')]
     #[Route(path: '/users', name: 'user_index', methods: [Request::METHOD_GET], format: 'json')]

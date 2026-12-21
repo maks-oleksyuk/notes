@@ -12,6 +12,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\EmailField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -55,11 +56,12 @@ final class UserCrudControllerTest extends TestCase
         $fieldsIterable = $this->controller->configureFields($pageName);
         $fields = \is_array($fieldsIterable) ? $fieldsIterable : iterator_to_array($fieldsIterable);
 
-        $this->assertCount(3, $fields);
+        $this->assertCount(4, $fields);
 
         $this->assertInstanceOf(IdField::class, $fields[0]);
         $this->assertInstanceOf(LinkedTextField::class, $fields[1]);
-        $this->assertInstanceOf(ChoiceField::class, $fields[2]);
+        $this->assertInstanceOf(EmailField::class, $fields[2]);
+        $this->assertInstanceOf(ChoiceField::class, $fields[3]);
 
         $idFieldDto = $fields[0]->getAsDto();
         $this->assertSame('id', $idFieldDto->getProperty());
@@ -72,7 +74,9 @@ final class UserCrudControllerTest extends TestCase
         $this->assertSame('username', $usernameFieldDto->getProperty());
         $this->assertTrue($usernameFieldDto->getCustomOption(LinkedTextField::OPTION_RENDER_AS_LINK_TO_ENTITY));
 
-        $rolesFieldDto = $fields[2]->getAsDto();
+        $this->assertSame('email', $fields[2]->getAsDto()->getProperty());
+
+        $rolesFieldDto = $fields[3]->getAsDto();
         $this->assertSame('roles', $rolesFieldDto->getProperty());
         $this->assertSame(array_column(UserRole::cases(), 'value', 'name'), $rolesFieldDto->getCustomOption(ChoiceField::OPTION_CHOICES));
         $this->assertTrue($rolesFieldDto->getCustomOption(ChoiceField::OPTION_ALLOW_MULTIPLE_CHOICES));

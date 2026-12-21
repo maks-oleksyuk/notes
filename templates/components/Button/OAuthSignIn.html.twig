@@ -1,0 +1,7 @@
+{% props provider %}
+
+{% set label = ('login.' ~ provider.value)|trans(domain: 'admin') %}
+
+<twig:ea:Button htmlElement="a" href="{{ path('auth_oauth', {provider: provider.value}) }}" variant="outline" size="lg" class="flex-fill justify-content-center" title="{{ label }}" aria-label="{{ label }}">
+    {{ component('Icon:' ~ provider.name, {class: 'd-block overflow-visible', width: '20', height: '20'}) }}
+</twig:ea:Button>

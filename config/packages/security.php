@@ -6,6 +6,7 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use App\Entity\User;
 use App\Enum\UserRole;
+use App\Security\OAuthAuthenticator;
 use Lexik\Bundle\JWTAuthenticationBundle\Security\Http\Authentication\AuthenticationFailureHandler;
 use Lexik\Bundle\JWTAuthenticationBundle\Security\Http\Authentication\AuthenticationSuccessHandler;
 use Symfony\Component\Security\Core\Authorization\Voter\AuthenticatedVoter;
@@ -49,6 +50,9 @@ return App::config([
             'main' => [
                 'lazy' => true,
                 'provider' => 'app_user_provider',
+                'user_checker_on_refresh' => true,
+                'entry_point' => 'form_login',
+                'custom_authenticators' => [OAuthAuthenticator::class],
                 'form_login' => [
                     'login_path' => 'app_login',
                     'check_path' => 'app_login',

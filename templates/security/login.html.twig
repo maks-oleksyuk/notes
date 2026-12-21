@@ -1,0 +1,17 @@
+{% extends '@EasyAdmin/page/login.html.twig' %}
+
+{% block login_form_credentials_wrapper %}
+    {{ parent() }}
+
+    {{ form_widget(recaptcha) }}
+{% endblock %}
+
+{% block login_form_footer %}
+    {% if oauth_providers %}
+        <twig:ea:ButtonGroup class="d-flex mt-3">
+            {% for provider in oauth_providers %}
+                <twig:Button:OAuthSignIn :provider="provider" />
+            {% endfor %}
+        </twig:ea:ButtonGroup>
+    {% endif %}
+{% endblock %}

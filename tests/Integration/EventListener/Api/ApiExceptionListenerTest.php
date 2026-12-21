@@ -43,7 +43,7 @@ final class ApiExceptionListenerTest extends KernelTestCase
             $this->httpKernel,
             $request,
             HttpKernelInterface::MAIN_REQUEST,
-            $exception
+            $exception,
         );
 
         ($listener)($event);
@@ -86,7 +86,7 @@ final class ApiExceptionListenerTest extends KernelTestCase
             $this->httpKernel,
             $request,
             HttpKernelInterface::MAIN_REQUEST,
-            $exception
+            $exception,
         );
 
         $logger
@@ -98,7 +98,7 @@ final class ApiExceptionListenerTest extends KernelTestCase
                 self::callback(static fn (array $context): bool => $expectedStatus === $context['status_code']
                         && $exception::class === $context['exception_class']
                         && Request::METHOD_POST === $context['method']
-                        && '/api/v1/test' === $context['uri'])
+                        && '/api/v1/test' === $context['uri']),
             );
 
         ($listener)($event);
@@ -133,7 +133,7 @@ final class ApiExceptionListenerTest extends KernelTestCase
                 self::callback(static fn (array $context): bool => Response::HTTP_UNAUTHORIZED === $context['status_code']
                         && InvalidTokenException::class === $context['exception_class']
                         && Request::METHOD_GET === $context['method']
-                        && '/api/v1/users' === $context['uri'])
+                        && '/api/v1/users' === $context['uri']),
             );
 
         ($listener)($event);

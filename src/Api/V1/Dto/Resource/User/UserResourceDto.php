@@ -15,6 +15,5 @@ final class UserResourceDto
         public int $id,
         #[Map(target: 'username')]
         public string $username,
-    ) {
-    }
+    ) {}
 }

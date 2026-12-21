@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Enum\OAuthProvider;
+use App\EventListener\LoginRecaptchaListener;
+use Karser\Recaptcha3Bundle\Form\Recaptcha3Type;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -12,10 +16,19 @@ use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 
 final class SecurityController extends AbstractController
 {
+    /**
+     * @param array<string, list<string>> $oauthKeys client id and secret per OAuthProvider value
+     */
     public function __construct(
-        private readonly AuthenticationUtils $authenticationUtils
-    ) {
-    }
+        private readonly AuthenticationUtils $authenticationUtils,
+        #[Autowire([
+            'google' => ['%env(GOOGLE_CLIENT_ID)%', '%env(GOOGLE_CLIENT_SECRET)%'],
+            'facebook' => ['%env(FACEBOOK_CLIENT_ID)%', '%env(FACEBOOK_CLIENT_SECRET)%'],
+            'github' => ['%env(GITHUB_CLIENT_ID)%', '%env(GITHUB_CLIENT_SECRET)%'],
+            'telegram' => ['%env(TELEGRAM_CLIENT_ID)%', '%env(TELEGRAM_CLIENT_SECRET)%'],
+        ])]
+        private readonly array $oauthKeys,
+    ) {}
 
     #[Route(path: '/login', name: 'app_login')]
     public function login(): Response
@@ -27,7 +40,12 @@ final class SecurityController extends AbstractController
         $error = $this->authenticationUtils->getLastAuthenticationError();
         $lastUsername = $this->authenticationUtils->getLastUsername();
 
-        return $this->render('@EasyAdmin/page/login.html.twig', [
+        return $this->render('security/login.html.twig', [
+            'oauth_providers' => array_filter(
+                OAuthProvider::cases(),
+                fn (OAuthProvider $provider): bool => !\in_array('', $this->oauthKeys[$provider->value], true),
+            ),
+
             // parameters usually defined in Symfony login forms
             'error' => $error,
             'last_username' => $lastUsername,
@@ -44,7 +62,7 @@ final class SecurityController extends AbstractController
             // use this method to display a custom favicon: the given path is passed
             // "as is" to the Twig asset() function:
             // <link rel="shortcut icon" href="{{ asset('...') }}">
-            // 'favicon_path' => '/favicon-admin.svg',
+            'favicon_path' => '/favicon.ico',
 
             // the title visible above the login form (define this option only if you are
             // rendering the login template in a regular Symfony controller; when rendering
@@ -84,6 +102,13 @@ final class SecurityController extends AbstractController
 
             // the label displayed for the remember me checkbox (the |trans filter is applied to it)
             'remember_me_label' => 'Remember me',
+
+            // standalone reCAPTCHA field (form_login is not a Symfony Form); verified by LoginRecaptchaListener
+            'recaptcha' => $this->container->get('form.factory')->createNamed(
+                LoginRecaptchaListener::TOKEN_FIELD,
+                Recaptcha3Type::class,
+                options: ['action_name' => LoginRecaptchaListener::ACTION],
+            )->createView(),
         ]);
     }
 

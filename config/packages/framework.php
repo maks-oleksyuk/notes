@@ -7,6 +7,8 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 return App::config([
     'framework' => [
         'secret' => env('APP_SECRET'),
-        'session' => true,
+        'session' => [
+            'isolate_attributes' => true,
+        ],
     ],
 ]);

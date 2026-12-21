@@ -10,11 +10,9 @@ return App::config([
             'entity_managers' => [
                 'default' => [
                     'query_cache_driver' => [
-                        'type' => 'pool',
                         'pool' => 'doctrine.system_cache_pool',
                     ],
                     'result_cache_driver' => [
-                        'type' => 'pool',
                         'pool' => 'doctrine.result_cache_pool',
                     ],
                 ],
@@ -22,15 +20,11 @@ return App::config([
         ],
     ],
 
-    'framework' => [
-        'cache' => [
-            'pools' => [
-                'doctrine.result_cache_pool' => [
-                    'adapters' => ['cache.app'],
-                ],
-                'doctrine.system_cache_pool' => [
-                    'adapters' => ['cache.system'],
-                ],
+    'cache' => [
+        'pools' => [
+            'doctrine.result_cache_pool' => null,
+            'doctrine.system_cache_pool' => [
+                'adapter' => 'cache.system',
             ],
         ],
     ],

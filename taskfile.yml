@@ -52,6 +52,7 @@ tasks:
       '{{.PHP_BIN}} bin/phpunit
       -c {{.CONFIG_DIR}}/phpunit.dist.xml
       {{.CLI_ARGS}} --colors=always'
+    dotenv: ['.env.test']
     env:
       APP_ENV: test
     silent: true
@@ -100,9 +101,14 @@ tasks:
     desc: 'Runs `prettier` command.'
     cmd:
       '{{.NODEJS_BIN_DIR}}/prettier {{.CLI_ARGS}}
-      --config={{.CONFIG_DIR}}/.prettierrc.json
+      --config-path={{.CONFIG_DIR}}/.prettierrc.json
       --ignore-path={{.CONFIG_DIR}}/.prettierignore
       --cache --cache-location=var/cache/prettier/prettier.cache'
+    aliases:
+      - prt
+    env:
+      COLOR: 1
+      PRETTIER_EXPERIMENTAL_CLI: 1
     silent: true
 
   # Work commands:
@@ -153,7 +159,7 @@ tasks:
       - task: composer
         vars: { CLI_ARGS: 'u -W' }
       - task: pnpm
-        vars: { CLI_ARGS: 'up --save --latest' }
+        vars: { CLI_ARGS: 'up --save-exact --latest' }
 
   # Migrations:
 
@@ -200,6 +206,23 @@ tasks:
         vars: { CLI_ARGS: '-n' }
       - task: sf:console
         vars: { CLI_ARGS: 'doctrine:fixtures:load --append -n' }
+
+  migrations:squash:
+    desc: 'Squash all migrations into a single one from the current DB schema.'
+    prompt: |
+      This deletes all files in src/Migrations/ and replaces them with one schema dump.
+      Make sure every environment has already applied all existing migrations.
+      The dump contains the schema only, not data migrations.
+    aliases:
+      - m:squash
+    cmds:
+      - task: sf:console
+        vars: { CLI_ARGS: 'doctrine:migrations:migrate -n' }
+      - rm -f src/Migrations/Version*.php
+      - task: sf:console
+        vars: { CLI_ARGS: 'doctrine:migrations:dump-schema --formatted -n' }
+      - task: sf:console
+        vars: { CLI_ARGS: 'doctrine:migrations:rollup -n' }
 
   # Linters:
 
@@ -412,7 +435,9 @@ tasks:
       - fix:format
     cmds:
       - task: prettier
-        vars: { CLI_ARGS: '. -wl' }
+        vars: { CLI_ARGS: '-v' }
+      - task: prettier
+        vars: { CLI_ARGS: '. -w' }
 
   # Testing:
 

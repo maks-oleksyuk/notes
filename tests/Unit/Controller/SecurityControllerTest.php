@@ -18,7 +18,7 @@ final class SecurityControllerTest extends TestCase
         $this->expectExceptionMessageIsOrContains('This method can be blank - it will be intercepted by the logout key on your firewall.');
 
         $authenticationUtilsMock = $this->createStub(AuthenticationUtils::class);
-        $controller = new SecurityController($authenticationUtilsMock);
+        $controller = new SecurityController($authenticationUtilsMock, []);
         $controller->logout();
     }
 }

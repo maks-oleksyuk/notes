@@ -26,8 +26,7 @@ final readonly class ApiExceptionListener
     public function __construct(
         #[Autowire(service: 'monolog.logger.api')]
         private LoggerInterface $logger,
-    ) {
-    }
+    ) {}
 
     public function __invoke(ExceptionEvent|AuthenticationFailureEvent $event): void
     {
@@ -64,7 +63,7 @@ final readonly class ApiExceptionListener
                 'uri' => $request->getRequestUri(),
                 'client_ip' => $request->getClientIp(),
                 'exception_class' => $exception::class,
-            ]
+            ],
         );
 
         $event->setResponse(new JsonResponse(
