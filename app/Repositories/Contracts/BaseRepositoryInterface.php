@@ -31,7 +31,7 @@ interface BaseRepositoryInterface
     public function findAll(int $perPage = -1, int $page = 1): Collection|LengthAwarePaginator;
 
     /**
-     * @param  array<int|string, string>  $order
+     * @param  array<int, string>|array<string, \SortDirection>  $order
      * @return Collection<int, TModel>|LengthAwarePaginator<int, TModel>
      */
     public function findBy(
@@ -42,7 +42,7 @@ interface BaseRepositoryInterface
     ): Collection|LengthAwarePaginator;
 
     /**
-     * @param  array<int|string, string>  $order
+     * @param  array<int, string>|array<string, \SortDirection>  $order
      * @return Builder<TModel>
      */
     public function getFilteredQuery(FiltersData $filters, array $order = []): Builder;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Exceptions\ApiExceptionHandler;
 use App\Http\Middleware\Api\RejectNonJsonRequests;
 use App\Http\Middleware\ResolveLocale;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -21,13 +22,20 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->throttleApi();
 
+        // Global run covers 404s and errors thrown before routing, but the user is not known yet.
         $middleware->append([
             ResolveLocale::class,
         ]);
 
-        $middleware->api(prepend: [
-            RejectNonJsonRequests::class,
-        ]);
+        // Second run after authentication, so the user's preferred locale applies.
+        $middleware->web(
+            append: [ResolveLocale::class],
+        );
+        $middleware->api(
+            append: [ResolveLocale::class],
+            prepend: [RejectNonJsonRequests::class],
+        );
+        $middleware->appendToPriorityList(AuthenticatesRequests::class, ResolveLocale::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         Integration::handles($exceptions);

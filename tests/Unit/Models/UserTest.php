@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\SocialProvider;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Filament\Panel;
@@ -37,7 +38,6 @@ describe('Model | User', function (): void {
             'name',
             'email',
             'password',
-            'google_id',
         ]);
     });
 
@@ -61,7 +61,7 @@ describe('Model | User', function (): void {
         $user = User::factory()->make();
         $array = $user->toArray();
 
-        expect($array)->not->toHaveKeys(['password', 'remember_token', 'google_id']);
+        expect($array)->not->toHaveKeys(['password', 'remember_token']);
     });
 
     it('casts email_verified_at as datetime', function (): void {
@@ -74,6 +74,13 @@ describe('Model | User', function (): void {
 
         expect(User::factory()->create()->canAccessPanel($panel))->toBeFalse()
             ->and(User::factory()->superAdmin()->create()->canAccessPanel($panel))->toBeTrue();
+    });
+
+    it('has many social accounts', function (): void {
+        $user = User::factory()->linkedTo(SocialProvider::GitHub, '42')->create();
+
+        expect($user->socialAccounts)->toHaveCount(1)
+            ->and($user->socialAccounts->first()?->provider)->toBe(SocialProvider::GitHub);
     });
 
     it('returns null preferred locale by default', function (): void {

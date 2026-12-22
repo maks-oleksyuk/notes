@@ -5,220 +5,85 @@ declare(strict_types=1);
 use App\Exceptions\ApiExceptionHandler;
 use App\Models\User;
 use Illuminate\Auth\AuthenticationException;
-use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response as HttpFoundationResponse;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 covers(ApiExceptionHandler::class);
 
+function handleApiException(Throwable $exception, string $uri = '/api/v1/test', string $accept = 'application/json'): ?JsonResponse
+{
+    $request = Request::create($uri, server: ['HTTP_ACCEPT' => $accept]);
+
+    return App::make(ApiExceptionHandler::class)($exception, $request);
+}
+
 beforeEach(function (): void {
-    $this->responseFactory = App::make(ResponseFactory::class);
-    $this->handler = App::make(ApiExceptionHandler::class);
+    config(['app.debug' => false]);
 });
 
 describe('API | ExceptionHandler', function (): void {
-    it('returns null if request does not expect json', function (): void {
-        $request = Mockery::mock(Request::class);
-        $request->shouldReceive('expectsJson')->andReturn(false);
-        $request->shouldReceive('is')->andReturn(false);
+    it('leaves non-API requests and HttpResponseException to the framework', function (string $uri, string $accept, Throwable $exception): void {
+        expect(handleApiException($exception, $uri, $accept))->toBeNull();
+    })->with([
+        'not json' => ['/api/v1/test', 'text/html', new Exception('Error')],
+        'not api' => ['/web/test', 'application/json', new Exception('Error')],
+        'HttpResponseException' => ['/api/v1/test', 'application/json', new HttpResponseException(new JsonResponse(status: HttpFoundationResponse::HTTP_CONFLICT))],
+    ]);
 
-        $exception = new Exception('Error', HttpFoundationResponse::HTTP_INTERNAL_SERVER_ERROR);
+    it('renders a problem+json response', function (Throwable $exception, int $status, string $detail, bool $debug = false): void {
+        config(['app.debug' => $debug]);
 
-        $result = ($this->handler)($exception, $request);
-        expect($result)->toBeNull();
-    });
+        $response = handleApiException($exception);
 
-    it('returns null if request is not api', function (): void {
-        $request = Mockery::mock(Request::class);
-        $request->shouldReceive('expectsJson')->andReturn(true);
-        $request->shouldReceive('is')->with('api/v*')->andReturn(false);
+        expect($response?->getStatusCode())->toBe($status)
+            ->and($response?->headers->get('Content-Type'))->toBe('application/problem+json')
+            ->and($response?->getData(true))->toBe([
+                'title' => HttpFoundationResponse::$statusTexts[$status],
+                'status' => $status,
+                'detail' => $detail,
+                'instance' => '/api/v1/test',
+            ]);
+    })->with([
+        'http exception' => [new HttpException(HttpFoundationResponse::HTTP_FORBIDDEN, 'Forbidden message'), HttpFoundationResponse::HTTP_FORBIDDEN, 'Forbidden message'],
+        'authentication' => [new AuthenticationException('Unauthenticated'), HttpFoundationResponse::HTTP_UNAUTHORIZED, 'Unauthenticated'],
+        'code is an error status' => [new Exception('bad request', HttpFoundationResponse::HTTP_BAD_REQUEST), HttpFoundationResponse::HTTP_BAD_REQUEST, 'Bad Request'],
+        'code is another error status' => [new Exception('teapot', HttpFoundationResponse::HTTP_I_AM_A_TEAPOT), HttpFoundationResponse::HTTP_I_AM_A_TEAPOT, "I'm a teapot"],
+        'code is not a status' => [new Exception('msg', 499), HttpFoundationResponse::HTTP_INTERNAL_SERVER_ERROR, 'msg', true],
+        'internal error hides message' => [new RuntimeException('Internal details'), HttpFoundationResponse::HTTP_INTERNAL_SERVER_ERROR, 'Internal Server Error'],
+        'internal error in debug' => [new RuntimeException('Debug detail'), HttpFoundationResponse::HTTP_INTERNAL_SERVER_ERROR, 'Debug detail', true],
+        'model binding 404 hides model' => [new NotFoundHttpException(
+            'No query results for model ['.User::class.'] 5',
+            new ModelNotFoundException()->setModel(User::class, [5]),
+        ), HttpFoundationResponse::HTTP_NOT_FOUND, 'Not Found'],
+    ]);
 
-        $exception = new Exception('Error', HttpFoundationResponse::HTTP_INTERNAL_SERVER_ERROR);
+    it('adds validation errors and keeps a custom validation status', function (?int $customStatus, int $status): void {
+        $exception = ValidationException::withMessages(['field' => ['error message']]);
 
-        $result = ($this->handler)($exception, $request);
-        expect($result)->toBeNull();
-    });
+        if ($customStatus !== null) {
+            $exception->status($customStatus);
+        }
 
-    it('handles HttpExceptionInterface properly', function (): void {
-        $request = Mockery::mock(Request::class);
-        $request->shouldReceive('expectsJson')->andReturn(true);
-        $request->shouldReceive('is')->andReturn(true);
-        $request->shouldReceive('getRequestUri')->andReturn('/api/v1/test');
+        $response = handleApiException($exception);
 
-        $exception = new HttpException(HttpFoundationResponse::HTTP_FORBIDDEN, 'Forbidden message');
+        expect($response?->getStatusCode())->toBe($status)
+            ->and($response?->getData(true))
+            ->detail->toBe($exception->getMessage())
+            ->errors->toBe(['field' => ['error message']]);
+    })->with([
+        'default' => [null, HttpFoundationResponse::HTTP_UNPROCESSABLE_ENTITY],
+        'custom' => [HttpFoundationResponse::HTTP_CONFLICT, HttpFoundationResponse::HTTP_CONFLICT],
+    ]);
 
-        $response = ($this->handler)($exception, $request);
-        assert($response instanceof JsonResponse);
-
-        expect($response)
-            ->and($response->getStatusCode())->toBe(HttpFoundationResponse::HTTP_FORBIDDEN)
-            ->and($response->headers->get('Content-Type'))->toBe('application/problem+json');
-
-        /** @var array<string, mixed> $data */
-        $data = json_decode((string) $response->getContent(), true);
-        expect($data['title'])->toBe(HttpFoundationResponse::$statusTexts[HttpFoundationResponse::HTTP_FORBIDDEN])
-            ->and($data['status'])->toBe(HttpFoundationResponse::HTTP_FORBIDDEN)
-            ->and($data['detail'])->toBe('Forbidden message')
-            ->and($data['instance'])->toBe('/api/v1/test')
-            ->and($data)->not->toHaveKey('errors');
-    });
-
-    it('handles AuthenticationException properly', function (): void {
-        $request = Mockery::mock(Request::class);
-        $request->shouldReceive('expectsJson')->andReturn(true);
-        $request->shouldReceive('is')->andReturn(true);
-        $request->shouldReceive('getRequestUri')->andReturn('/api/v1/auth');
-
-        $exception = new AuthenticationException('Unauthenticated');
-
-        $response = ($this->handler)($exception, $request);
-        assert($response instanceof JsonResponse);
-
-        expect($response->getStatusCode())->toBe(HttpFoundationResponse::HTTP_UNAUTHORIZED);
-
-        /** @var array<string, mixed> $data */
-        $data = json_decode((string) $response->getContent(), true);
-        expect($data['title'])->toBe(HttpFoundationResponse::$statusTexts[HttpFoundationResponse::HTTP_UNAUTHORIZED])
-            ->and($data['status'])->toBe(HttpFoundationResponse::HTTP_UNAUTHORIZED)
-            ->and($data['detail'])->toBe('Unauthenticated')
-            ->and($data['instance'])->toBe('/api/v1/auth')
-            ->and($data)->not->toHaveKey('errors');
-    });
-
-    it('handles ValidationException properly', function (): void {
-        $request = Mockery::mock(Request::class);
-        $request->shouldReceive('expectsJson')->andReturn(true);
-        $request->shouldReceive('is')->andReturn(true);
-        $request->shouldReceive('getRequestUri')->andReturn('/api/v1/validate');
-
-        $validationException = ValidationException::withMessages(['field' => ['error message']]);
-
-        $response = ($this->handler)($validationException, $request);
-        assert($response instanceof JsonResponse);
-
-        expect($response->getStatusCode())->toBe(HttpFoundationResponse::HTTP_UNPROCESSABLE_ENTITY);
-
-        /** @var array<string, mixed> $data */
-        $data = json_decode((string) $response->getContent(), true);
-        expect($data['title'])->toBe(HttpFoundationResponse::$statusTexts[HttpFoundationResponse::HTTP_UNPROCESSABLE_ENTITY])
-            ->and($data['status'])->toBe(HttpFoundationResponse::HTTP_UNPROCESSABLE_ENTITY)
-            ->and($data['instance'])->toBe('/api/v1/validate')
-            ->and($data['detail'])->toBe($validationException->getMessage())
-            ->and($data['detail'])->not->toBe(HttpFoundationResponse::$statusTexts[HttpFoundationResponse::HTTP_UNPROCESSABLE_ENTITY])
-            ->and($data['errors'])->toEqual(['field' => ['error message']]);
-    });
-
-    it('falls back to 500 when the exception code is not an HTTP status', function (): void {
-        config(['app.debug' => false]);
-
-        $request = Mockery::mock(Request::class);
-        $request->shouldReceive('expectsJson')->andReturn(true);
-        $request->shouldReceive('is')->andReturn(true);
-        $request->shouldReceive('getRequestUri')->andReturn('/api/v1/boom');
-
-        $exception = new RuntimeException('Internal details that must stay hidden');
-
-        $response = ($this->handler)($exception, $request);
-        assert($response instanceof JsonResponse);
-
-        expect($response->getStatusCode())->toBe(HttpFoundationResponse::HTTP_INTERNAL_SERVER_ERROR);
-
-        /** @var array<string, mixed> $data */
-        $data = json_decode((string) $response->getContent(), true);
-        expect($data['status'])->toBe(HttpFoundationResponse::HTTP_INTERNAL_SERVER_ERROR)
-            ->and($data['detail'])->toBe(HttpFoundationResponse::$statusTexts[HttpFoundationResponse::HTTP_INTERNAL_SERVER_ERROR])
-            ->and($data['detail'])->not->toContain('Internal details');
-    });
-
-    it('keeps the exception message for server errors when debug is enabled', function (): void {
-        config(['app.debug' => true]);
-
-        $request = Mockery::mock(Request::class);
-        $request->shouldReceive('expectsJson')->andReturn(true);
-        $request->shouldReceive('is')->andReturn(true);
-        $request->shouldReceive('getRequestUri')->andReturn('/api/v1/boom');
-
-        $response = ($this->handler)(new RuntimeException('Debug detail'), $request);
-        assert($response instanceof JsonResponse);
-
-        /** @var array<string, mixed> $data */
-        $data = json_decode((string) $response->getContent(), true);
-        expect($data['detail'])->toBe('Debug detail');
-    });
-
-    it('maps exception code 400 to HTTP 400 status', function (): void {
-        $request = Mockery::mock(Request::class);
-        $request->shouldReceive('expectsJson')->andReturn(true);
-        $request->shouldReceive('is')->andReturn(true);
-        $request->shouldReceive('getRequestUri')->andReturn('/api/v1/test');
-
-        $response = ($this->handler)(new Exception('bad request', HttpFoundationResponse::HTTP_BAD_REQUEST), $request);
-        assert($response instanceof JsonResponse);
-
-        expect($response->getStatusCode())->toBe(HttpFoundationResponse::HTTP_BAD_REQUEST);
-    });
-
-    it('falls back to 500 when exception code is int but not a known HTTP status', function (): void {
-        config(['app.debug' => true]);
-
-        $request = Mockery::mock(Request::class);
-        $request->shouldReceive('expectsJson')->andReturn(true);
-        $request->shouldReceive('is')->andReturn(true);
-        $request->shouldReceive('getRequestUri')->andReturn('/api/v1/test');
-
-        $response = ($this->handler)(new Exception('msg', 499), $request);
-        assert($response instanceof JsonResponse);
-
-        expect($response->getStatusCode())->toBe(HttpFoundationResponse::HTTP_INTERNAL_SERVER_ERROR);
-    });
-
-    it('handles default exception properly', function (): void {
-        $request = Mockery::mock(Request::class);
-        $request->shouldReceive('expectsJson')->andReturn(true);
-        $request->shouldReceive('is')->andReturn(true);
-        $request->shouldReceive('getRequestUri')->andReturn('/api/v1/default');
-
-        $exception = new Exception('Default error', HttpFoundationResponse::HTTP_I_AM_A_TEAPOT);
-
-        $response = ($this->handler)($exception, $request);
-        assert($response instanceof JsonResponse);
-
-        expect($response->getStatusCode())->toBe(HttpFoundationResponse::HTTP_I_AM_A_TEAPOT);
-
-        /** @var array<string, mixed> $data */
-        $data = json_decode((string) $response->getContent(), true);
-        expect($data['title'])->toBe(HttpFoundationResponse::$statusTexts[HttpFoundationResponse::HTTP_I_AM_A_TEAPOT])
-            ->and($data['status'])->toBe(HttpFoundationResponse::HTTP_I_AM_A_TEAPOT)
-            ->and($data['detail'])->toBe(HttpFoundationResponse::$statusTexts[HttpFoundationResponse::HTTP_I_AM_A_TEAPOT])
-            ->and($data['instance'])->toBe('/api/v1/default')
-            ->and($data)->not->toHaveKey('errors');
-    });
-
-    it('scrubs the model name from a route-model-binding 404', function (): void {
-        config(['app.debug' => false]);
-
-        $request = Mockery::mock(Request::class);
-        $request->shouldReceive('expectsJson')->andReturn(true);
-        $request->shouldReceive('is')->andReturn(true);
-        $request->shouldReceive('getRequestUri')->andReturn('/api/v1/users/5');
-
-        $modelMissing = (new ModelNotFoundException)->setModel(User::class, [5]);
-        $exception = new NotFoundHttpException($modelMissing->getMessage(), $modelMissing);
-
-        $response = ($this->handler)($exception, $request);
-        assert($response instanceof JsonResponse);
-
-        expect($response->getStatusCode())->toBe(HttpFoundationResponse::HTTP_NOT_FOUND);
-
-        /** @var array<string, mixed> $data */
-        $data = json_decode((string) $response->getContent(), true);
-        expect($data['detail'])->toBe(HttpFoundationResponse::$statusTexts[HttpFoundationResponse::HTTP_NOT_FOUND])
-            ->and($data['detail'])->not->toContain(User::class);
+    it('forwards headers carried by HTTP exceptions', function (): void {
+        expect(handleApiException(new MethodNotAllowedHttpException([Request::METHOD_GET, Request::METHOD_HEAD]))?->headers->get('Allow'))->toBe('GET, HEAD');
     });
 });

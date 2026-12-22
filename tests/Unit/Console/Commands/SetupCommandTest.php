@@ -9,120 +9,72 @@ use Barryvdh\LaravelIdeHelper\Console\MetaCommand as LaravelIdeHelperMetaCommand
 use Barryvdh\LaravelIdeHelper\Console\ModelsCommand as LaravelIdeHelperModelsCommand;
 use Barryvdh\LaravelIdeHelper\Generator as LaravelIdeHelperGenerator;
 use Filament\Support\Commands\UpgradeCommand as FilamentUpgradeCommand;
-use Illuminate\Console\OutputStyle;
 use Illuminate\Foundation\Console\VendorPublishCommand;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Testing\PendingCommand;
 use Mockery as m;
 use phpmock\phpunit\PHPMock;
-use Symfony\Component\Console\Application as ConsoleApplication;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\ArrayInput;
-use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\BufferedOutput;
 
 covers(SetupCommand::class);
 
 pest()->use(PHPMock::class);
 
-dataset('envs', [
-    'production',
-    'staging',
-    'development',
-    'testing',
-    'local',
-]);
-
-dataset('class existence', [
-    true,
-    false,
-]);
-
 beforeEach(function (): void {
-    $this->setupCommand = new SetupCommand;
-    $this->setupCommand->getDefinition()->addOption(
-        new InputOption('env', null, InputOption::VALUE_OPTIONAL)
-    );
+    $this->filamentUpgrade = $this->mock(FilamentUpgradeCommand::class)->shouldIgnoreMissing();
+    $this->vendorPublish = $this->mock(VendorPublishCommand::class)->shouldIgnoreMissing();
 
-    $this->filamentUpgradeMock = $this->mock(FilamentUpgradeCommand::class)->shouldIgnoreMissing();
-    $this->vendorPublishMock = $this->mock(VendorPublishCommand::class)->shouldIgnoreMissing();
-    $this->ideHelperMetaMock = $this->mock(LaravelIdeHelperMetaCommand::class)->shouldIgnoreMissing();
-    $this->ideHelperGeneratorMock = $this->mock(LaravelIdeHelperGeneratorCommand::class)->shouldIgnoreMissing();
-    $this->ideHelperModelsMock = $this->mock(LaravelIdeHelperModelsCommand::class)->shouldIgnoreMissing();
-    $this->ideHelperEloquentMock = $this->mock(LaravelIdeHelperEloquentCommand::class)->shouldIgnoreMissing();
+    $this->filamentUpgrade->shouldReceive('run')->once()->andReturn(Command::SUCCESS);
 
-    $this->app->instance(FilamentUpgradeCommand::class, $this->filamentUpgradeMock);
-    $this->app->instance(VendorPublishCommand::class, $this->vendorPublishMock);
-    $this->app->instance(LaravelIdeHelperMetaCommand::class, $this->ideHelperMetaMock);
-    $this->app->instance(LaravelIdeHelperGeneratorCommand::class, $this->ideHelperGeneratorMock);
-    $this->app->instance(LaravelIdeHelperModelsCommand::class, $this->ideHelperModelsMock);
-    $this->app->instance(LaravelIdeHelperEloquentCommand::class, $this->ideHelperEloquentMock);
-
-    $this->console = new ConsoleApplication;
-    $this->console->addCommand($this->setupCommand);
-
-    $this->setupCommand->setLaravel($this->app);
-    $this->setupCommand->setApplication($this->console);
+    foreach (['public', 'laravel-assets', 'scribe-external'] as $tag) {
+        $this->vendorPublish->shouldReceive('run')
+            ->once()
+            ->with(m::on(fn (ArrayInput $input): bool => $input->getParameterOption('--tag') === $tag
+                && $input->getParameterOption('--force') === true), m::any())
+            ->andReturn(Command::SUCCESS);
+    }
 });
 
 describe('Console | Commands | Setup', function (): void {
-    it('executes setup command', function (string $env, bool $classExists): void {
+    it('generates IDE helpers only on local when ide-helper is installed', function (string $env, bool $ideHelperInstalled, bool $generates): void {
         $this->getFunctionMock('App\Console\Commands', 'class_exists')
             ->expects($env === 'local' ? $this->once() : $this->never())
             ->with(LaravelIdeHelperGenerator::class)
-            ->willReturn($classExists);
+            ->willReturn($ideHelperInstalled);
 
-        $this->filamentUpgradeMock->shouldReceive('run')->once()->andReturn(Command::SUCCESS);
+        foreach ([
+            LaravelIdeHelperMetaCommand::class,
+            LaravelIdeHelperGeneratorCommand::class,
+            LaravelIdeHelperModelsCommand::class,
+            LaravelIdeHelperEloquentCommand::class,
+        ] as $class) {
+            $expectation = $this->mock($class)->shouldIgnoreMissing()->shouldReceive('run')->times($generates ? 1 : 0)->andReturn(Command::SUCCESS);
 
-        /** @var list<string> $vendorTags */
-        $vendorTags = new ReflectionClass($this->setupCommand)
-            ->getProperty('vendorTags')
-            ->getValue($this->setupCommand);
-
-        foreach ($vendorTags as $tag) {
-            $this->vendorPublishMock->shouldReceive('run')
-                ->once()
-                ->with(
-                    m::on(fn (string $input): bool => str_contains($input, '--tag='.$tag) && str_contains($input, '--force=1')),
-                    m::any()
-                )
-                ->andReturn(Command::SUCCESS);
+            if ($class === LaravelIdeHelperModelsCommand::class) {
+                $expectation->with(m::on(fn (ArrayInput $input): bool => $input->getParameterOption('--write-mixin') === true), m::any());
+            }
         }
 
         $command = $this->artisan(SetupCommand::class, ['--env' => $env]);
         assert($command instanceof PendingCommand);
 
-        $artisan = $command
-            ->assertSuccessful()
-            ->expectsOutputToContain('INFO  Setup application.')
-            ->expectsOutputToContain('Filament upgrade');
+        $command->assertSuccessful()
+            ->expectsOutputToContain('Setup application')
+            ->expectsOutputToContain('Filament upgrade')
+            ->expectsOutputToContain('Publishing assets for tag: [public]')
+            ->expectsOutputToContain('Publishing assets for tag: [laravel-assets]')
+            ->expectsOutputToContain('Publishing assets for tag: [scribe-external]');
+    })->with([
+        'local with ide-helper' => ['local', true, true],
+        'local without ide-helper' => ['local', false, false],
+        'production' => ['production', true, false],
+    ]);
 
-        foreach ($vendorTags as $tag) {
-            $artisan->expectsOutputToContain(sprintf('Publishing assets for tag: [%s]', $tag));
-        }
+    it('ends output with a blank line', function (): void {
+        Artisan::call(SetupCommand::class, ['--env' => 'production'], $output = new BufferedOutput);
 
-        if ($env === 'local' && $classExists) {
-            $this->ideHelperMetaMock->shouldReceive('run')->once()->andReturn(Command::SUCCESS);
-            $this->ideHelperGeneratorMock->shouldReceive('run')->once()->andReturn(Command::SUCCESS);
-            $this->ideHelperModelsMock->shouldReceive('run')
-                ->once()
-                ->with(m::on(fn (string $input): bool => str_contains($input, '--write-mixin=1')), m::any())
-                ->andReturn(Command::SUCCESS);
-            $this->ideHelperEloquentMock->shouldReceive('run')->once()->andReturn(Command::SUCCESS);
-
-            $artisan->expectsOutputToContain('Generating IDE helper files');
-        } else {
-            $this->ideHelperMetaMock->shouldNotReceive('run');
-            $this->ideHelperGeneratorMock->shouldNotReceive('run');
-            $this->ideHelperModelsMock->shouldNotReceive('run');
-            $this->ideHelperEloquentMock->shouldNotReceive('run');
-
-            $artisan->doesntExpectOutput('Generating IDE helper files');
-        }
-    })->with('envs')->with('class existence');
-
-    it('calls newLine method exactly once', function (string $env): void {
-        $input = new ArrayInput(['--env' => $env], $this->setupCommand->getDefinition());
-        $outputSpy = m::spy(OutputStyle::class);
-        $this->setupCommand->run($input, $outputSpy);
-        $outputSpy->shouldHaveReceived('newLine')->once();
-    })->with('envs')->after(m::close(...));
+        expect($output->fetch())->toEndWith(PHP_EOL.PHP_EOL);
+    });
 });

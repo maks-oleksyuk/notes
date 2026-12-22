@@ -25,157 +25,77 @@ use Tests\Fixtures\Imports\StubImporter;
 
 covers(SpreadsheetImportAction::class);
 
+/**
+ * Invoke a non-public method of a UserImporter-backed action.
+ */
+function callImportAction(string $method, mixed ...$arguments): mixed
+{
+    $action = SpreadsheetImportAction::make()->importer(UserImporter::class);
+
+    return new ReflectionMethod($action, $method)->invoke($action, ...$arguments);
+}
+
 describe('Filament | Action | SpreadsheetImport', function (): void {
-    describe('headingOptions()', function (): void {
-        it('returns empty array for non-array input', function (): void {
-            $action = SpreadsheetImportAction::make()->importer(UserImporter::class);
-            $method = new ReflectionMethod($action, 'headingOptions');
+    it('builds heading options, flagging duplicates and dropping non-scalars', function (mixed $headings, array $expected): void {
+        expect(callImportAction('headingOptions', $headings))->toBe($expected);
+    })->with([
+        'null' => [null, []],
+        'string' => ['string', []],
+        'int' => [42, []],
+        'unique headings' => [['name', 'email', 'phone'], ['name' => 'name', 'email' => 'email', 'phone' => 'phone']],
+        'duplicates' => [['email', 'email', 'name', 'name', 'phone'], ['email' => '⚠ email', 'name' => '⚠ name', 'phone' => 'phone']],
+        'non-scalars' => [['name', null, [], 'email'], ['name' => 'name', 'email' => 'email']],
+        'non-string scalars' => [[1.5, 'name'], ['1.5' => '1.5', 'name' => 'name']],
+    ]);
 
-            expect($method->invoke($action, null))->toBeEmpty()
-                ->and($method->invoke($action, 'string'))->toBeEmpty()
-                ->and($method->invoke($action, 42))->toBeEmpty();
-        });
+    it('guesses the first heading matching a slugified guess', function (array $guesses, ?string $expected): void {
+        expect(callImportAction('guessHeading', $guesses, ['name', 'full_name', 'email']))->toBe($expected);
+    })->with([
+        'match' => [['full name', 'full_name'], 'full_name'],
+        'no match' => [['phone'], null],
+    ]);
 
-        it('returns value-label pairs with no prefix when headings are unique', function (): void {
-            $action = SpreadsheetImportAction::make()->importer(UserImporter::class);
-            $method = new ReflectionMethod($action, 'headingOptions');
+    it('detects no headings when the upload path cannot be resolved', function (?string $path): void {
+        expect(callImportAction('detectHeadings', $path))->toBeEmpty();
+    })->with(['', null]);
 
-            expect($method->invoke($action, ['name', 'email', 'phone']))->toBe([
-                'name' => 'name',
-                'email' => 'email',
-                'phone' => 'phone',
-            ]);
-        });
+    it('reads, casts to string, and drops blank cells from a spreadsheet heading row', function (): void {
+        Storage::fake('local');
+        Storage::disk('local')->put('imports/headings.xlsx', 'x');
+        Excel::shouldReceive('toArray')->once()->andReturn([[['name', 42, '   ']]]);
 
-        it('prefixes duplicate heading labels with warning symbol while keeping value unchanged', function (): void {
-            $action = SpreadsheetImportAction::make()->importer(UserImporter::class);
-            $method = new ReflectionMethod($action, 'headingOptions');
-
-            $result = $method->invoke($action, ['name', 'email', 'email']);
-
-            expect($result)->toBe(['name' => 'name', 'email' => '⚠ email']);
-        });
-
-        it('marks all duplicated headings with a warning symbol', function (): void {
-            $action = SpreadsheetImportAction::make()->importer(UserImporter::class);
-            $method = new ReflectionMethod($action, 'headingOptions');
-
-            $result = $method->invoke($action, ['email', 'email', 'name', 'name', 'phone']);
-
-            expect($result)->toBe([
-                'email' => '⚠ email',
-                'name' => '⚠ name',
-                'phone' => 'phone',
-            ]);
-        });
-
-        it('filters out non-scalar values', function (): void {
-            $action = SpreadsheetImportAction::make()->importer(UserImporter::class);
-            $method = new ReflectionMethod($action, 'headingOptions');
-
-            $result = $method->invoke($action, ['name', null, [], 'email']);
-
-            expect($result)->toBe(['name' => 'name', 'email' => 'email']);
-        });
-
-        it('casts non-string scalar headings to strings', function (): void {
-            $action = SpreadsheetImportAction::make()->importer(UserImporter::class);
-            $method = new ReflectionMethod($action, 'headingOptions');
-
-            expect($method->invoke($action, [1.5, 'name']))->toBe(['1.5' => '1.5', 'name' => 'name']);
-        });
-    });
-
-    describe('guessHeading()', function (): void {
-        it('returns the first guess that matches a heading after slugification', function (): void {
-            $action = SpreadsheetImportAction::make()->importer(UserImporter::class);
-            $method = new ReflectionMethod($action, 'guessHeading');
-
-            expect($method->invoke($action, ['full name', 'full_name'], ['name', 'full_name', 'email']))->toBe('full_name');
-        });
-
-        it('returns null when no guess matches any heading', function (): void {
-            $action = SpreadsheetImportAction::make()->importer(UserImporter::class);
-            $method = new ReflectionMethod($action, 'guessHeading');
-
-            expect($method->invoke($action, ['full name'], ['email', 'phone']))->toBeNull();
-        });
-    });
-
-    describe('detectHeadings()', function (): void {
-        it('returns an empty array when the upload path cannot be resolved', function (): void {
-            $action = SpreadsheetImportAction::make()->importer(UserImporter::class);
-            $method = new ReflectionMethod($action, 'detectHeadings');
-
-            expect($method->invoke($action, ''))->toBeEmpty()
-                ->and($method->invoke($action, null))->toBeEmpty();
-        });
-
-        it('reads, casts to string, and drops blank cells from a spreadsheet heading row', function (): void {
-            Storage::fake('local');
-            Storage::disk('local')->put('imports/headings.xlsx', 'x');
-
-            // A genuine int heading (42) and a blank cell exercise both the (string) cast and the scalar filter.
-            Excel::shouldReceive('toArray')->once()->andReturn([[['name', 42, '   ']]]);
-
-            $action = SpreadsheetImportAction::make()->importer(UserImporter::class);
-            $method = new ReflectionMethod($action, 'detectHeadings');
-
-            expect($method->invoke($action, 'imports/headings.xlsx'))->toBe(['name', '42']);
-        });
+        expect(callImportAction('detectHeadings', 'imports/headings.xlsx'))->toBe(['name', '42']);
     });
 
     describe('runImport()', function (): void {
-        it('returns early without creating an import when the file path is empty', function (): void {
-            $action = SpreadsheetImportAction::make()->importer(UserImporter::class);
-            $method = new ReflectionMethod($action, 'runImport');
-
-            $method->invoke($action, ['file' => '']);
-
-            $this->assertDatabaseCount(Import::class, 0);
-        });
-
-        it('returns early without creating an import when the file path is not a string', function (): void {
-            $action = SpreadsheetImportAction::make()->importer(UserImporter::class);
-            $method = new ReflectionMethod($action, 'runImport');
-
-            $method->invoke($action, ['file' => []]);
-
-            $this->assertDatabaseCount(Import::class, 0);
-        });
-
-        it('records the import with zero total rows until finalization updates it', function (): void {
+        beforeEach(function (): void {
             Excel::fake();
             Storage::fake('local');
             Storage::disk('local')->put('imports/users.csv', "name,email\nJane,jane@example.com");
             $this->actingAs(User::factory()->create());
+        });
 
-            $action = SpreadsheetImportAction::make()->importer(UserImporter::class);
-            $method = new ReflectionMethod($action, 'runImport');
+        it('returns early without creating an import when the file path is invalid', function (mixed $file): void {
+            callImportAction('runImport', ['file' => $file]);
 
-            // A bare string path (not the array FileUpload state) also exercises the non-array branch.
-            $method->invoke($action, [
+            $this->assertDatabaseEmpty(Import::class);
+        })->with(['empty' => '', 'not a string' => [[]]]);
+
+        it('records the import with zero total rows until finalization updates it', function (): void {
+            // A bare string path (not the array FileUpload state) exercises the non-array branch.
+            callImportAction('runImport', [
                 'file' => 'imports/users.csv',
                 'mapping' => ['name' => 'name', 'email' => 'email'],
             ]);
 
-            // Excel::fake() skips the queued job, so the AfterImport finalizer never runs.
             expect(Import::query()->sole()->total_rows)->toBe(0);
         });
 
         it('hands the importer a filtered mapping and the options from the array file state', function (): void {
-            Excel::fake();
-            Storage::fake('local');
-            Storage::disk('local')->put('imports/users.csv', "name,email\nJane,jane@example.com");
-            $this->actingAs(User::factory()->create());
             StubImporter::reset();
-
             $action = SpreadsheetImportAction::make()->importer(StubImporter::class);
-            $method = new ReflectionMethod($action, 'runImport');
 
-            // The array FileUpload state exercises the reset() branch; the blank mapping
-            // value must be dropped, and the options array passed through verbatim.
-            $method->invoke($action, [
+            new ReflectionMethod($action, 'runImport')->invoke($action, [
                 'file' => ['imports/users.csv'],
                 'mapping' => ['name' => 'name', 'email' => '', 'phone' => 'phone'],
                 'options' => ['skipExisting' => true],

@@ -1,13 +1,15 @@
 {
     "agents": ["claude_code"],
     "cloud": false,
-    "guidelines": true,
+    "guidelines": false,
     "mcp": true,
     "nightwatch": false,
     "packages": [
         "filament/filament",
         "maatwebsite/excel",
-        "fruitcake/laravel-debugbar"
+        "fruitcake/laravel-debugbar",
+        "spatie/laravel-pdf",
+        "spatie/laravel-permission"
     ],
     "sail": false,
     "skills": [
@@ -18,7 +20,10 @@
         "octane-development",
         "pulse-development",
         "socialite-development",
+        "filament-development",
         "laravel-excel",
+        "laravel-pdf",
+        "laravel-permission-development",
         "debug-using-debugbar"
     ]
 }

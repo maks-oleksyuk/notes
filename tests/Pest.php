@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 use App\Exceptions\ApiExceptionHandler;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
-use App\Http\Controllers\Auth\GoogleController;
+use App\Http\Controllers\Auth\SocialController;
+use App\Imports\UserImporter;
+use App\Models\User;
+use Filament\Actions\Imports\Models\Import;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Foundation\Testing\WithCachedConfig;
 use Illuminate\Foundation\Testing\WithCachedRoutes;
@@ -76,7 +79,7 @@ arch()->preset()->security();
 arch()->preset()->laravel()->ignoring([
     AuthController::class,
     ApiExceptionHandler::class,
-    GoogleController::class,
+    SocialController::class,
 ]);
 arch()->preset()->php();
 
@@ -102,4 +105,35 @@ function assertApiVersionHeaders(
     string $status = 'active',
 ): TestResponse {
     return $response->assertHeaderContains('x-api-version-status', $status);
+}
+
+/**
+ * Persist a Filament import record owned by a fresh user.
+ *
+ * @param  array<model-property<Import>, mixed>  $attributes
+ */
+function createImport(array $attributes = []): Import
+{
+    $import = new Import;
+    $import->forceFill([
+        'file_name' => 'users.xlsx',
+        'file_path' => 'imports/users.xlsx',
+        'importer' => UserImporter::class,
+        'user_id' => User::factory()->create()->getKey(),
+        'total_rows' => 0,
+        ...$attributes,
+    ])->save();
+
+    return $import;
+}
+
+/**
+ * Data of the single notification sent to the import owner.
+ *
+ * @return array<string, mixed>
+ */
+function importNotification(Import $import): array
+{
+    /** @var array<string, mixed> */
+    return $import->user->notifications()->sole()->getAttribute('data');
 }

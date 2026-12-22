@@ -36,32 +36,17 @@ describe('Rules | ValidReCaptchaToken', function (): void {
             ->not->toThrow(ValidationException::class);
     });
 
-    it('throws ValidationException with error on errorField and correct message', function (): void {
+    it('reports the failure on the error field, keeping the attribute prefix', function (string $attribute, string $errorKey): void {
         Http::fake(['*' => Http::response(['success' => false])]);
 
-        $exception = null;
-        try {
-            $this->rule->validate('recaptcha_token', 'bad-token', $this->fail);
-        } catch (ValidationException $validationException) {
-            $exception = $validationException;
-        }
-
-        assert($exception instanceof ValidationException);
-
-        expect($exception)
-            ->and($exception->errors())->toHaveKey('email')
-            ->and($exception->errors()['email'])->toContain(__('Our robot detector is suspicious. Try again.'));
-    });
-
-    it('preserves dot-prefix from attribute in error key', function (): void {
-        Http::fake(['*' => Http::response(['success' => false])]);
-
-        try {
-            $this->rule->validate('data.recaptcha_token', 'bad-token', $this->fail);
-        } catch (ValidationException $validationException) {
-            expect($validationException->errors())->toHaveKey('data.email');
-        }
-    });
+        expect(fn () => $this->rule->validate($attribute, 'bad-token', $this->fail))
+            ->toThrow(function (ValidationException $exception) use ($errorKey): void {
+                expect($exception->errors())->toBe([$errorKey => [__('Our robot detector is suspicious. Try again.')]]);
+            });
+    })->with([
+        'plain attribute' => ['recaptcha_token', 'email'],
+        'nested attribute' => ['data.recaptcha_token', 'data.email'],
+    ]);
 
     it('treats non-string value as empty token and fails validation', function (): void {
         Http::fake(['*' => Http::response(['success' => true, 'score' => 0.9, 'action' => 'login'])]);

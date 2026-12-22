@@ -36,7 +36,7 @@ jobs:
           persist-credentials: false
 
       - name: '🌈 Run zizmor'
-        uses: zizmorcore/zizmor-action@70fb788f84895a7701f5643d103d587e460b5c99 # v0.6.3
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
           advanced-security: false
           annotations: true
@@ -50,7 +50,7 @@ jobs:
 
     steps:
       - name: '🗑 Delete workflow runs'
-        uses: Mattraks/delete-workflow-runs@b3018382ca039b53d238908238bd35d1fb14f8ee # v2.1.0
+        uses: Mattraks/delete-workflow-runs@93cc6b310f2e1f16ade2cf51be59f08a95475721 # v2.1.1
         with:
           retain_days: 0
           keep_minimum_runs: 0

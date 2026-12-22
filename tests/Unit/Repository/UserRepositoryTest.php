@@ -22,13 +22,13 @@ describe('Repository | User', function (): void {
     });
 
     it('retrieves all users', function (): void {
-        User::factory(5)->create();
+        User::factory()->count(5)->create();
 
         expect($this->repository->findAll())->toHaveCount(5);
     });
 
     it('retrieves paginated users', function (): void {
-        User::factory(15)->create();
+        User::factory()->count(15)->create();
 
         $paginator = $this->repository->findAll(perPage: 10);
         assert($paginator instanceof LengthAwarePaginator);
@@ -39,7 +39,7 @@ describe('Repository | User', function (): void {
     });
 
     it('filters users by IDs', function (): void {
-        $users = User::factory(3)->create();
+        $users = User::factory()->count(3)->create();
 
         /** @var list<int> $ids */
         $ids = $users->take(2)->pluck('id')->toArray();
@@ -48,19 +48,15 @@ describe('Repository | User', function (): void {
         expect($this->repository->getFilteredQuery($filters)->count())->toBe(2);
     });
 
-    it('sorts users correctly', function (array $order): void {
-        $users = new Collection([
-            User::factory()->create(['name' => 'Charlie']),
-            User::factory()->create(['name' => 'Alice']),
-            User::factory()->create(['name' => 'Bob']),
-        ]);
+    it('sorts users', function (array $order, array $expected): void {
+        User::factory()->createMany([['name' => 'Charlie'], ['name' => 'Alice'], ['name' => 'Bob']]);
 
-        /** @var array<int, string>|array<string, 'asc'> $order */
-        expect($this->repository->getFilteredQuery(new UserFilters, $order)->pluck('name')->toArray())
-            ->toBe($users->sortBy('name')->pluck('name')->toArray());
+        /** @var array<int, string>|array<string, SortDirection> $order */
+        expect($this->repository->getFilteredQuery(new UserFilters, $order)->pluck('name')->all())->toBe($expected);
     })->with([
-        'column => direction' => [['name' => 'asc']],
-        'bare column name' => [['name']],
+        'column => direction' => [['name' => SortDirection::Ascending], ['Alice', 'Bob', 'Charlie']],
+        'bare column name' => [['name'], ['Alice', 'Bob', 'Charlie']],
+        'descending' => [['name' => SortDirection::Descending], ['Charlie', 'Bob', 'Alice']],
     ]);
 
     it('filters users correctly using findBy without pagination', function (): void {
@@ -79,7 +75,7 @@ describe('Repository | User', function (): void {
     });
 
     it('returns paginated results when perPage is provided in findBy', function (): void {
-        User::factory(15)->create();
+        User::factory()->count(15)->create();
 
         $paginator = $this->repository->findBy(filters: new UserFilters, perPage: 10);
         assert($paginator instanceof LengthAwarePaginator);
