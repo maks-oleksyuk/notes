@@ -16,17 +16,9 @@ describe('API | V1 | User | UpdateUserRequest', function (): void {
         $hasEmailUniqueRule = new Collection($rules['email'])->contains(fn ($rule): bool => $rule instanceof Unique);
         $hasPasswordRule = new Collection($rules['password'])->contains(fn ($rule): bool => $rule instanceof Password);
 
-        expect($rules)->toHaveKey('name')
-            ->and($rules['name'])->toContain('sometimes')
-            ->and($rules['name'])->toContain('string')
-            ->and($rules['name'])->toContain('max:255')
-            ->and($rules)->toHaveKey('email')
-            ->and($rules['email'])->toContain('sometimes')
-            ->and($rules['email'])->toContain('string')
-            ->and($rules['email'])->toContain('email')
-            ->and($rules['email'])->toContain('max:255')
+        expect($rules['name'])->toContain('sometimes', 'string', 'max:255')
+            ->and($rules['email'])->toContain('sometimes', 'string', 'email', 'max:255')
             ->and($hasEmailUniqueRule)->toBeTrue()
-            ->and($rules)->toHaveKey('password')
             ->and($rules['password'])->toContain('sometimes')
             ->and($hasPasswordRule)->toBeTrue();
     });

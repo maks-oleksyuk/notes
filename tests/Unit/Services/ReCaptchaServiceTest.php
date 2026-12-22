@@ -37,27 +37,17 @@ describe('Services | ReCaptcha', function (): void {
         'action mismatch' => [['success' => true, 'score' => 0.9, 'action' => 'register']],
     ]);
 
-    it('returns true for valid response', function (array $body): void {
+    it('returns true for valid response', function (array $body, string $action = 'login', float $minScore = 0.5): void {
+        config(['recaptcha.min_score' => $minScore]);
         Http::fake(['*' => Http::response($body)]);
 
-        expect($this->service->verify('token', 'login'))->toBeTrue();
+        expect($this->service->verify('token', $action))->toBeTrue();
     })->with([
         'full response' => [['success' => true, 'score' => 0.9, 'action' => 'login']],
         'score at minimum' => [['success' => true, 'score' => 0.5, 'action' => 'login']],
+        'score key absent, min zero' => [['success' => true, 'action' => 'login'], 'login', 0.0],
+        'action key absent, empty action expected' => [['success' => true, 'score' => 0.9], ''],
     ]);
-
-    it('returns true when score key is absent and minimum is zero', function (): void {
-        config(['recaptcha.min_score' => 0.0]);
-        Http::fake(['*' => Http::response(['success' => true, 'action' => 'login'])]);
-
-        expect($this->service->verify('token', 'login'))->toBeTrue();
-    });
-
-    it('returns true when action key is absent and empty string action is expected', function (): void {
-        Http::fake(['*' => Http::response(['success' => true, 'score' => 0.9])]);
-
-        expect($this->service->verify('token', ''))->toBeTrue();
-    });
 
     it('returns false when Google is unreachable', function (): void {
         Http::fake(['*' => Http::failedConnection()]);

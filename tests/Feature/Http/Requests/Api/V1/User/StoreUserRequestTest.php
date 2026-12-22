@@ -14,17 +14,8 @@ describe('API | V1 | User | StoreUserRequest', function (): void {
         $rules = new StoreUserRequest()->rules();
         $hasPasswordRule = new Collection($rules['password'])->contains(fn ($rule): bool => $rule instanceof Password);
 
-        expect($rules)->toHaveKey('name')
-            ->and($rules['name'])->toContain('required')
-            ->and($rules['name'])->toContain('string')
-            ->and($rules['name'])->toContain('max:255')
-            ->and($rules)->toHaveKey('email')
-            ->and($rules['email'])->toContain('required')
-            ->and($rules['email'])->toContain('string')
-            ->and($rules['email'])->toContain('email')
-            ->and($rules['email'])->toContain('max:255')
-            ->and($rules['email'])->toContain('unique:users,email')
-            ->and($rules)->toHaveKey('password')
+        expect($rules['name'])->toContain('required', 'string', 'max:255')
+            ->and($rules['email'])->toContain('required', 'string', 'email', 'max:255', 'unique:users,email')
             ->and($rules['password'])->toContain('required')
             ->and($hasPasswordRule)->toBeTrue();
     });

@@ -12,12 +12,15 @@ use Filament\Notifications\Notification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Socialite\Contracts\Provider;
+use Laravel\Socialite\Contracts\User as SocialiteUserContract;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\GithubProvider;
 use Laravel\Socialite\Two\GoogleProvider;
 use Laravel\Socialite\Two\User as SocialiteUser;
+use Mockery\MockInterface;
 use SocialiteProviders\OpenIDConnect\Providers\TelegramProvider;
 use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirectResponse;
+use Tests\TestCase;
 
 covers(AuthenticateWithSocialAction::class, SocialController::class, SocialSignInException::class, SocialProvider::class);
 
@@ -30,15 +33,29 @@ function mockSocialiteCallback(SocialProvider $provider, ?string $email, string 
         ->setRaw($raw ?? ($provider === SocialProvider::Google ? ['email_verified' => true] : []))
         ->map(['id' => $socialId, 'name' => 'Social Name', 'email' => $email]);
 
-    $driver = Mockery::mock(Provider::class);
-    $driver->shouldReceive('user')->once()->andReturn($socialiteUser);
+    mockSocialiteDriver($provider)->shouldReceive('user')->once()->andReturn($socialiteUser);
+}
 
+function mockSocialiteDriver(SocialProvider $provider, string $driverClass = Provider::class): MockInterface
+{
+    $driver = Mockery::mock($driverClass);
     Socialite::shouldReceive('driver')->with($provider->value)->once()->andReturn($driver);
+
+    return $driver;
 }
 
 function callbackUrl(SocialProvider $provider): string
 {
     return route('auth.callback', $provider);
+}
+
+function assertSocialLoginRejected(TestCase $test, SocialProvider $provider, string $messageKey): void
+{
+    $test->get(callbackUrl($provider))->assertRedirect(route('filament.admin.auth.login'));
+
+    Notification::assertNotified(__('auth/social.'.$messageKey, ['provider' => $provider->label()]));
+
+    $test->assertGuest();
 }
 
 dataset('email providers', [
@@ -49,12 +66,8 @@ dataset('email providers', [
 
 describe('Http | Controllers | Auth | Social', function (): void {
     it('redirects to the provider', function (SocialProvider $provider): void {
-        $driver = Mockery::mock(Provider::class);
-        $driver->shouldReceive('redirect')
-            ->once()
+        mockSocialiteDriver($provider)->shouldReceive('redirect')->once()
             ->andReturn(new SymfonyRedirectResponse('https://provider.example/oauth'));
-
-        Socialite::shouldReceive('driver')->with($provider->value)->once()->andReturn($driver);
 
         $this->get(route('auth.redirect', $provider))->assertRedirect('https://provider.example/oauth');
     })->with(SocialProvider::cases());
@@ -64,11 +77,9 @@ describe('Http | Controllers | Auth | Social', function (): void {
     });
 
     it('passes extra parameters to the authorization page', function (SocialProvider $provider, string $driverClass, array $parameters): void {
-        $driver = Mockery::mock($driverClass);
+        $driver = mockSocialiteDriver($provider, $driverClass);
         $driver->shouldReceive('with')->with($parameters)->once()->andReturnSelf();
         $driver->shouldReceive('redirect')->once()->andReturn(new RedirectResponse('https://provider.example/oauth'));
-
-        Socialite::shouldReceive('driver')->with($provider->value)->once()->andReturn($driver);
 
         $this->get(route('auth.redirect', $provider))->assertRedirect('https://provider.example/oauth');
     })->with([
@@ -92,11 +103,7 @@ describe('Http | Controllers | Auth | Social', function (): void {
 
         mockSocialiteCallback(SocialProvider::Telegram, 'member@example.com', '42');
 
-        $this->get(callbackUrl(SocialProvider::Telegram))->assertRedirect(route('filament.admin.auth.login'));
-
-        Notification::assertNotified(__('auth/social.no_account', ['provider' => 'Telegram']));
-
-        $this->assertGuest();
+        assertSocialLoginRejected($this, SocialProvider::Telegram, 'no_account');
         $this->assertDatabaseEmpty(SocialAccount::class);
     });
 
@@ -155,11 +162,7 @@ describe('Http | Controllers | Auth | Social', function (): void {
     it('rejects login when no account matches the provider email', function (SocialProvider $provider): void {
         mockSocialiteCallback($provider, 'ghost@example.com', 'social-x');
 
-        $this->get(callbackUrl($provider))->assertRedirect(route('filament.admin.auth.login'));
-
-        Notification::assertNotified(__('auth/social.no_account', ['provider' => $provider->label()]));
-
-        $this->assertGuest();
+        assertSocialLoginRejected($this, $provider, 'no_account');
         $this->assertDatabaseEmpty(User::class);
     })->with('email providers');
 
@@ -168,11 +171,7 @@ describe('Http | Controllers | Auth | Social', function (): void {
 
         mockSocialiteCallback($provider, 'member@example.com', 'social-impostor');
 
-        $this->get(callbackUrl($provider))->assertRedirect(route('filament.admin.auth.login'));
-
-        Notification::assertNotified(__('auth/social.identity_mismatch', ['provider' => $provider->label()]));
-
-        $this->assertGuest();
+        assertSocialLoginRejected($this, $provider, 'identity_mismatch');
         $this->assertDatabaseHas(SocialAccount::class, [
             'user_id' => $user->id,
             'provider' => $provider->value,
@@ -186,11 +185,7 @@ describe('Http | Controllers | Auth | Social', function (): void {
 
         mockSocialiteCallback($provider, $email, 'social-evil', $raw);
 
-        $this->get(callbackUrl($provider))->assertRedirect(route('filament.admin.auth.login'));
-
-        Notification::assertNotified(__('auth/social.unverified_email', ['provider' => $provider->label()]));
-
-        $this->assertGuest();
+        assertSocialLoginRejected($this, $provider, 'unverified_email');
         $this->assertDatabaseEmpty(SocialAccount::class);
     })->with([
         'google flag false' => [SocialProvider::Google, 'member@example.com', ['email_verified' => false]],
@@ -200,56 +195,18 @@ describe('Http | Controllers | Auth | Social', function (): void {
     ]);
 
     it('redirects to login with an error when Socialite throws', function (SocialProvider $provider): void {
-        $driver = Mockery::mock(Provider::class);
-        $driver->shouldReceive('user')->once()->andThrow(new RuntimeException('denied'));
+        mockSocialiteDriver($provider)->shouldReceive('user')->once()->andThrow(new RuntimeException('denied'));
 
-        Socialite::shouldReceive('driver')->with($provider->value)->once()->andReturn($driver);
-
-        $this->get(callbackUrl($provider))->assertRedirect(route('filament.admin.auth.login'));
-
-        Notification::assertNotified(__('auth/social.failed', ['provider' => $provider->label()]));
-
-        $this->assertGuest();
+        assertSocialLoginRejected($this, $provider, 'failed');
     })->with(SocialProvider::cases());
 
     it('rejects a Socialite user that is not an OAuth2 user', function (): void {
-        $minimalUser = new class implements Laravel\Socialite\Contracts\User
-        {
-            public function getId()
-            {
-                return 'google-minimal';
-            }
+        // A plain contract implementation (not Socialite's OAuth2 user) carries no raw payload to verify.
+        $minimalUser = Mockery::mock(SocialiteUserContract::class)->shouldIgnoreMissing();
+        $minimalUser->shouldReceive('getEmail')->andReturn('minimal@example.com');
+        mockSocialiteDriver(SocialProvider::Google)->shouldReceive('user')->once()->andReturn($minimalUser);
 
-            public function getNickname()
-            {
-                return null;
-            }
-
-            public function getName(): string
-            {
-                return 'Minimal';
-            }
-
-            public function getEmail(): string
-            {
-                return 'minimal@example.com';
-            }
-
-            public function getAvatar()
-            {
-                return null;
-            }
-        };
-
-        $driver = Mockery::mock(Provider::class);
-        $driver->shouldReceive('user')->once()->andReturn($minimalUser);
-        Socialite::shouldReceive('driver')->with('google')->once()->andReturn($driver);
-
-        $this->get(callbackUrl(SocialProvider::Google))->assertRedirect(route('filament.admin.auth.login'));
-
-        Notification::assertNotified(__('auth/social.failed', ['provider' => 'Google']));
-
-        $this->assertGuest();
+        assertSocialLoginRejected($this, SocialProvider::Google, 'failed');
         $this->assertDatabaseMissing(User::class, ['email' => 'minimal@example.com']);
     });
 });

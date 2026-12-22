@@ -38,67 +38,31 @@ describe('Filament | User Table', function (): void {
             ->assertActionExists(TestAction::make(DeleteBulkAction::class)->table()->bulk());
     });
 
-    it('has correct filters configuration', function (): void {
+    it('configures the :dataset text filter', function (string $filter, string $label, string $placeholder): void {
         livewire(ListUsers::class)
-            ->assertTableFilterExists('name', function (BaseFilter $filter): bool {
-                $field = $filter->getFormSchema()[0];
+            ->assertTableFilterExists($filter, function (BaseFilter $tableFilter) use ($label, $placeholder): bool {
+                $field = $tableFilter->getFormSchema()[0];
                 assert($field instanceof TextInput);
 
-                expect($field)
-                    ->and($field->getLabel())->toBe('Name')
-                    ->and($field->getPlaceholder())->toBe('Enter name to filter');
-
-                return true;
-            })
-            ->assertTableFilterExists('email', function (BaseFilter $filter): bool {
-                $field = $filter->getFormSchema()[0];
-                assert($field instanceof TextInput);
-
-                expect($field)
-                    ->and($field->getLabel())->toBe('Email')
-                    ->and($field->getPlaceholder())->toBe('Enter email to filter');
-
-                return true;
+                return $field->getLabel() === $label && $field->getPlaceholder() === $placeholder;
             });
-    });
+    })->with([
+        'name' => ['name', 'Name', 'Enter name to filter'],
+        'email' => ['email', 'Email', 'Enter email to filter'],
+    ]);
 
-    it('has view and delete actions with icon buttons', function (): void {
-        $user = User::factory()->create();
-
-        livewire(ListUsers::class)
-            ->assertActionExists(TestAction::make(ViewAction::class)->table($user))
-            ->assertActionExists(TestAction::make(DeleteAction::class)->table($user));
-    });
-
-    it('applies the `name` filter correctly', function (): void {
+    it('filters records by :dataset', function (string $filter): void {
         $users = User::factory()->count(5)->create();
         $filteredUser = $users->firstOrFail();
-        $nonFilteredUsers = $users->reject(fn ($user): bool => $user->name === $filteredUser->name);
 
         livewire(ListUsers::class)
             ->assertCanSeeTableRecords($users)
-            ->filterTable('name', ['name' => $filteredUser->name])
+            ->filterTable($filter, [$filter => $filteredUser->getAttribute($filter)])
             ->assertCountTableRecords(1)
             ->assertCanSeeTableRecords([$filteredUser])
-            ->assertCanNotSeeTableRecords($nonFilteredUsers)
+            ->assertCanNotSeeTableRecords($users->skip(1))
             ->resetTableFilters()
-            ->filterTable('name', ['name' => ''])
+            ->filterTable($filter, [$filter => ''])
             ->assertCanSeeTableRecords($users);
-    });
-
-    it('applies the `email` filter correctly', function (): void {
-        $users = User::factory()->count(5)->create();
-        $filteredUser = $users->firstOrFail();
-        $nonFilteredUsers = $users->reject(fn ($user): bool => $user->email === $filteredUser->email);
-
-        livewire(ListUsers::class)
-            ->assertCanSeeTableRecords($users)
-            ->filterTable('email', ['email' => $filteredUser->email])
-            ->assertCountTableRecords(1)
-            ->assertCanSeeTableRecords([$filteredUser])
-            ->assertCanNotSeeTableRecords($nonFilteredUsers)
-            ->resetTableFilters()
-            ->filterTable('email', ['email' => ''])
-            ->assertCanSeeTableRecords($users);
-    });
+    })->with(['name', 'email']);
 });

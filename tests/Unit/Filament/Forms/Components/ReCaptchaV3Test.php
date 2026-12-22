@@ -11,11 +11,11 @@ covers(ReCaptchaV3::class);
 
 beforeEach(fn (): ReCaptchaV3 => $this->component = ReCaptchaV3::make('recaptcha_token'));
 
-arch('extends Hidden')
-    ->expect(ReCaptchaV3::class)
-    ->toExtend(Hidden::class);
-
 describe('Filament | Forms | Components | ReCaptchaV3', function (): void {
+    arch('extends Hidden')
+        ->expect(ReCaptchaV3::class)
+        ->toExtend(Hidden::class);
+
     it('initialises with correct defaults', function (): void {
         expect($this->component->getRecaptchaAction())->toBeEmpty()
             ->and($this->component->getSubmitMethod())->toBe('authenticate')

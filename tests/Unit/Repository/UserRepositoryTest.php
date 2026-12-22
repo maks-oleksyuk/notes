@@ -48,27 +48,16 @@ describe('Repository | User', function (): void {
         expect($this->repository->getFilteredQuery($filters)->count())->toBe(2);
     });
 
-    it('sorts users correctly', function (array $order): void {
-        $users = new Collection([
-            User::factory()->create(['name' => 'Charlie']),
-            User::factory()->create(['name' => 'Alice']),
-            User::factory()->create(['name' => 'Bob']),
-        ]);
+    it('sorts users', function (array $order, array $expected): void {
+        User::factory()->createMany([['name' => 'Charlie'], ['name' => 'Alice'], ['name' => 'Bob']]);
 
         /** @var array<int, string>|array<string, SortDirection> $order */
-        expect($this->repository->getFilteredQuery(new UserFilters, $order)->pluck('name')->toArray())
-            ->toBe($users->sortBy('name')->pluck('name')->toArray());
+        expect($this->repository->getFilteredQuery(new UserFilters, $order)->pluck('name')->all())->toBe($expected);
     })->with([
-        'column => direction' => [['name' => SortDirection::Ascending]],
-        'bare column name' => [['name']],
+        'column => direction' => [['name' => SortDirection::Ascending], ['Alice', 'Bob', 'Charlie']],
+        'bare column name' => [['name'], ['Alice', 'Bob', 'Charlie']],
+        'descending' => [['name' => SortDirection::Descending], ['Charlie', 'Bob', 'Alice']],
     ]);
-
-    it('sorts users in descending order', function (): void {
-        User::factory()->createMany([['name' => 'Alice'], ['name' => 'Bob']]);
-
-        expect($this->repository->getFilteredQuery(new UserFilters, ['name' => SortDirection::Descending])->pluck('name')->toArray())
-            ->toBe(['Bob', 'Alice']);
-    });
 
     it('filters users correctly using findBy without pagination', function (): void {
         $user = User::factory()->create(['name' => 'Alice']);

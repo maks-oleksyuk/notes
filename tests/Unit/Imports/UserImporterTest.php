@@ -59,23 +59,11 @@ describe('Import | User', function (): void {
             ->and($user->refresh()->name)->toBe('Original');
     });
 
-    it('updates existing users by default when no options are passed', function (): void {
+    it('updates existing users unless skipExisting is enabled', function (array $options): void {
+        /** @var array<string, mixed> $options */
         $user = User::factory()->create(['name' => 'Original']);
 
-        $importer = new UserImporter;
-
-        $importer->model(['name' => 'Replacement', 'email' => $user->email]);
-
-        expect($importer->importedRows)->toBe(1)
-            ->and($importer->skippedRows)->toBe(0)
-            ->and($user->refresh()->name)->toBe('Replacement');
-    });
-
-    it('updates existing users when skipExisting is disabled', function (): void {
-        $user = User::factory()->create(['name' => 'Original']);
-
-        $importer = new UserImporter(options: ['skipExisting' => false]);
-
+        $importer = new UserImporter(options: $options);
         $importer->model(['name' => 'Replacement', 'email' => $user->email]);
 
         expect($importer->importedRows)->toBe(1)
@@ -83,7 +71,10 @@ describe('Import | User', function (): void {
             ->and($user->refresh()->name)->toBe('Replacement');
 
         $this->assertDatabaseCount(User::class, 1);
-    });
+    })->with([
+        'no options' => [[]],
+        'skipExisting disabled' => [['skipExisting' => false]],
+    ]);
 
     it('remaps spreadsheet headings to column names through the mapping', function (): void {
         $importer = new UserImporter(mapping: ['name' => 'full_name', 'email' => 'mail']);
@@ -105,49 +96,23 @@ describe('Import | User', function (): void {
             ->and($importer->failedRows[0]['errors'])->toHaveCount(2);
     });
 
-    it('defines correct validation rules for name column', function (): void {
-        $column = new Collection(UserImporter::getColumns())->first(fn ($c): bool => $c->getName() === 'name');
-        assert($column instanceof ImportColumn);
+    it('defines validation rules and mapping guesses for each column', function (): void {
+        $columns = new Collection(UserImporter::getColumns())->keyBy(fn (ImportColumn $column): string => $column->getName());
 
-        expect($column->getDataValidationRules())->toBe(['required', 'max:255']);
+        expect($columns->map(fn (ImportColumn $column): array => $column->getDataValidationRules())->all())->toBe([
+            'name' => ['required', 'max:255'],
+            'email' => ['required', 'email:strict'],
+        ])
+            ->and($columns['name']->getGuesses())->toContain('full_name', 'fullname')
+            ->and($columns['email']->getGuesses())->toContain('e-mail', 'mail', 'email address');
     });
 
-    it('defines correct validation rules for email column', function (): void {
-        $column = new Collection(UserImporter::getColumns())->first(fn ($c): bool => $c->getName() === 'email');
-        assert($column instanceof ImportColumn);
-
-        expect($column->getDataValidationRules())->toBe(['required', 'email:strict']);
-    });
-
-    it('provides guess hints for name column mapping', function (): void {
-        $column = new Collection(UserImporter::getColumns())->first(fn ($c): bool => $c->getName() === 'name');
-        assert($column instanceof ImportColumn);
-
-        expect($column->getGuesses())->toContain('full_name')->toContain('fullname');
-    });
-
-    it('provides guess hints for email column mapping', function (): void {
-        $column = new Collection(UserImporter::getColumns())->first(fn ($c): bool => $c->getName() === 'email');
-        assert($column instanceof ImportColumn);
-
-        expect($column)
-            ->and($column->getGuesses())->toContain('e-mail')
-            ->toContain('mail')
-            ->toContain('email address');
-    });
-
-    it('returns a non-empty modal description', function (): void {
-        expect(UserImporter::getModalDescription())->not->toBeEmpty();
-    });
-
-    it('returns a file upload hint listing supported formats', function (): void {
-        expect(UserImporter::getFileUploadHint())->toBe('Supported: CSV, XLS, XLSX');
-    });
-
-    it('returns options form components with a skip existing toggle', function (): void {
+    it('describes the import modal and its skip existing option', function (): void {
         $components = UserImporter::getOptionsFormComponents();
 
-        expect($components)->toHaveCount(1)
+        expect(UserImporter::getModalDescription())->not->toBeEmpty()
+            ->and(UserImporter::getFileUploadHint())->toBe('Supported: CSV, XLS, XLSX')
+            ->and($components)->toHaveCount(1)
             ->and($components[0]->getName())->toBe('skipExisting')
             ->and($components[0]->getDefaultState())->toBeFalse();
     });

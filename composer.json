@@ -9,7 +9,7 @@
         "filament/filament": "^5.12.7",
         "grazulex/laravel-apiroute": "^2.7.3",
         "knuckleswtf/scribe": "^5.11",
-        "laravel/framework": "^13.48",
+        "laravel/framework": "^13.49",
         "laravel/nightwatch": "^1.30.7",
         "laravel/octane": "^2.28",
         "laravel/pulse": "^1.12",
