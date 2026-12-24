@@ -7,6 +7,7 @@ import { toNextJsProxyHandler } from '@/lib/http-client/next-proxy';
 import { auth as authPlugin, logger } from '@/lib/http-client/plugins';
 
 import { auth } from './auth';
+import { clientIpHeaders } from './client-ip';
 
 import type { TokenProvider } from '@/lib/http-client/plugins';
 import type { BackendTokens } from './types';
@@ -60,12 +61,18 @@ function createBackendApi(baseUrl: string) {
   });
 }
 
-/** Route Handlers for `app/api/<name>/[...path]/route.ts`; `baseUrl` is where the server reaches the backend. */
-export function createBackendProxy(baseUrl: string) {
+/**
+ * Route Handlers for `app/api/<name>/[...path]/route.ts`; `baseUrl` is where the server reaches the backend.
+ * `forwardClientIp`: only for your own backend, a third party has no business with visitors' addresses.
+ */
+export function createBackendProxy(
+  baseUrl: string,
+  { forwardClientIp = false }: { forwardClientIp?: boolean } = {},
+) {
   return toNextJsProxyHandler(() => createBackendApi(baseUrl), {
     // The session lives in a cookie: writes must come from our own site.
     allowedOrigin: new URL(serverEnv.BETTER_AUTH_URL).origin,
     // The token comes from the cookie only, never from an Authorization header the browser sends.
-    headers: () => ({}),
+    headers: (req) => (forwardClientIp ? clientIpHeaders(req.headers) : {}),
   });
 }

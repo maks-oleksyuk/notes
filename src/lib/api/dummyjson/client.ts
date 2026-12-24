@@ -4,11 +4,19 @@
 
 import { sharedEnv } from '@/lib/env/shared';
 import { HttpClient } from '@/lib/http-client/core';
-import { logger, resolveLevel, sentry } from '@/lib/http-client/plugins';
+import {
+  logger,
+  proxyHints,
+  resolveLevel,
+  sentry,
+  validation,
+} from '@/lib/http-client/plugins';
 
 import { getDummyJsonBaseUrl } from './base-url';
 
 import type { ApiRequestOptions } from '@/lib/http-client/core';
+
+const { DUMMYJSON_API_LOG_LEVEL } = sharedEnv();
 
 /**
  * The one `HttpClient` instance for the dummyjson.com demo API: the default
@@ -23,9 +31,11 @@ export const dummyJsonApi = new HttpClient(getDummyJsonBaseUrl(), {
   retry: { limit: 3 },
   plugins: [
     logger({
-      level: resolveLevel(sharedEnv().DUMMYJSON_API_LOG_LEVEL),
+      level: resolveLevel(DUMMYJSON_API_LOG_LEVEL),
       prefix: 'dummyjson',
     }),
+    validation(),
+    proxyHints(),
     sentry(),
   ],
 });

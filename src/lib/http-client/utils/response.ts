@@ -36,22 +36,25 @@ export async function parseResponseData<T>(
       return (await response.arrayBuffer()) as unknown as T;
     case 'stream':
       return response.body as unknown as T;
-    default:
+    default: {
+      // Read first, parse second: a failed read (timeout, abort, dropped connection) is the
+      // client's to classify, only malformed JSON is a ParseError.
+      const text = await response.text();
+      // An empty 200/201 is a normal "done, nothing to say" from many backends.
+      if (text === '') {
+        return null as unknown as T;
+      }
       try {
-        return (await response.json()) as T;
+        return JSON.parse(text) as T;
       } catch (error) {
-        // A mid-stream abort rejects response.json() with 'AbortError', not a
-        // syntax error — rethrow as-is so callers see the cancel, not ParseError.
-        if (error instanceof Error && error.name === 'AbortError') {
-          throw error;
-        }
         // biome-ignore lint/style/useErrorCause: `ParseError` forwards its third arg as `cause`.
         throw new ParseError(
           response.url,
-          error instanceof Error ? error.message : 'invalid JSON',
+          (error as SyntaxError).message, // the only thing JSON.parse throws
           error,
         );
       }
+    }
   }
 }
 

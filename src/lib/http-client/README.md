@@ -45,8 +45,6 @@ export const myApiServer = new HttpClient(getMyApiBaseUrl(), {
 import { myApiServer } from '@/lib/api/my-api/server-client';
 import { toNextJsProxyHandler } from '@/lib/http-client/next-proxy';
 
-export const dynamic = 'force-dynamic';
-
 export const { GET, POST, PATCH, PUT, DELETE } =
   toNextJsProxyHandler(myApiServer);
 ```
@@ -55,12 +53,14 @@ export const { GET, POST, PATCH, PUT, DELETE } =
 
 ```ts
 import { HttpClient } from '@/lib/http-client/core';
+import { proxyHints } from '@/lib/http-client/plugins';
 
 import { getMyApiBaseUrl } from './base-url';
 
 export const myApi = new HttpClient(getMyApiBaseUrl(), {
   timeout: 10_000,
   retry: { limit: 3 },
+  plugins: [proxyHints()],
 });
 ```
 
@@ -79,9 +79,13 @@ const api = new HttpClient(baseUrl, {
 ```
 
 - `auth(tokenProvider)` — Bearer token + auto-refresh on 401. Example provider: `sessionTokens` in `src/lib/auth/proxy.ts`
-  (the token lives in the Better Auth session cookie, server-side).
+  (the token lives in the Better Auth session cookie, server-side). On the server create the client **per request**
+  (`createBackendApi` there): its single-flight refresh is shared by everyone using the instance, so a module-level
+  client would hand one user's token to another.
 - `logger` — logs requests to the console.
-- `validation()` + `schema: ZodType` in the request options — runtime response validation.
+- `validation()` + `schema: ZodType` in the request options — runtime response validation. Without the plugin `schema` only types the response and checks nothing.
+- `proxyHints()` — for a browser client behind our proxy: tells it about `responseType` (file downloads fail with 502
+  without it), `expectedStatuses` and the page's language. Does nothing on the server.
 - `sentry()` — reports errors to Sentry.
 
 Import `core`/`plugins` directly (no shared barrel) to avoid circular imports.

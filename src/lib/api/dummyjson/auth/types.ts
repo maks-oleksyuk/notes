@@ -1,16 +1,21 @@
-export interface AuthTokens {
-  accessToken: string;
-  refreshToken: string;
-}
+import { z } from 'zod';
 
-export interface AuthUser {
-  id: number;
-  username: string;
-  email: string;
-  firstName: string;
-  lastName: string;
-  gender: string;
-  image: string;
-}
+export const authTokensSchema = z.object({
+  accessToken: z.string().min(1),
+  refreshToken: z.string().min(1),
+});
 
-export type LoginResponse = AuthUser & AuthTokens;
+export const authUserSchema = z.object({
+  id: z.number(),
+  username: z.string(),
+  email: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+  gender: z.string(),
+  image: z.string(),
+});
+
+export const loginResponseSchema = authUserSchema.extend(
+  authTokensSchema.shape,
+);
+export type LoginResponse = z.infer<typeof loginResponseSchema>;

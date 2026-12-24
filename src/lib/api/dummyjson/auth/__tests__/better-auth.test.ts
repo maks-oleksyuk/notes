@@ -82,6 +82,14 @@ describe('dummyjson better-auth', () => {
     });
   });
 
+  it('refresh rejects a 200 without tokens instead of saving undefined into the session', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ accessToken: 'access-2' }));
+
+    await expect(dummyJsonAuth.refresh('refresh-1')).rejects.toMatchObject({
+      name: 'ValidationError',
+    });
+  });
+
   it('social providers sign in as the demo user', async () => {
     fetchMock.mockImplementation(() => jsonResponse(loginBody));
 

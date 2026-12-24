@@ -22,13 +22,20 @@ describe('dummyjson auth requests', () => {
   });
 
   it('getCurrentUser GETs /auth/me without adding a token itself', async () => {
-    fetchMock.mockResolvedValueOnce(
-      jsonResponse({ id: 1, username: 'emilys' }),
-    );
+    const user = {
+      id: 1,
+      username: 'emilys',
+      email: 'emily@x.dummyjson.com',
+      firstName: 'Emily',
+      lastName: 'Johnson',
+      gender: 'female',
+      image: 'https://dummyjson.com/icon/emilys/128',
+    };
+    fetchMock.mockResolvedValueOnce(jsonResponse(user));
 
     const res = await getCurrentUser();
 
-    expect(res.data).toEqual({ id: 1, username: 'emilys' });
+    expect(res.data).toEqual(user);
     const [url, init] = fetchMock.mock.calls[0];
     expect(String(url)).toBe('https://dummyjson.com/auth/me');
     expect((init.headers as Headers).get('Authorization')).toBeNull();

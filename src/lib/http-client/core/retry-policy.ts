@@ -6,12 +6,9 @@ import type { HttpMethod, RetryOptions } from './types';
 // POST/PATCH are opt-in only, via `retry.methods`.
 const IDEMPOTENT_METHODS: HttpMethod[] = ['GET', 'PUT', 'HEAD', 'DELETE'];
 
-// A server `Retry-After` can ask for minutes; honoring that in the browser is fine (the tab just waits),
-// but on the server it blocks an RSC render for the same duration — so the default cap is much smaller there.
-// Checked per call (not hoisted to a module-level constant), so it reflects the environment `resolveRetry` actually runs in.
-function defaultMaxRetryAfter(): number {
-  return typeof window === 'undefined' ? 15_000 : 3 * 60_000;
-}
+// A server `Retry-After` can ask for minutes; past this we give up and show the error instead of
+// a spinner (browser) or a blocked render (server).
+const MAX_RETRY_AFTER_MS = 15_000;
 
 // `Retry-After` is either a number of seconds or an HTTP-date.
 // Returns ms, or null when absent/unparseable.
@@ -67,7 +64,7 @@ export function resolveRetry(
     limit: input.limit ?? 3,
     delay: input.delay ?? 1000,
     maxDelay: input.maxDelay ?? 30_000,
-    maxRetryAfter: input.maxRetryAfter ?? defaultMaxRetryAfter(),
+    maxRetryAfter: input.maxRetryAfter ?? MAX_RETRY_AFTER_MS,
     statusCodes: input.statusCodes ?? [408, 429, 500, 502, 503, 504],
     respectRetryAfter: input.respectRetryAfter ?? true,
     methods: input.methods ?? IDEMPOTENT_METHODS,

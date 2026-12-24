@@ -75,6 +75,7 @@ src/lib/auth/                    generic: copy as is
   errors.ts                      ERROR_CODES + how a backend failure becomes an answer (any error with a numeric status)
   server.ts                      the session in the app: getSession() (cached per request), getUser(), requireSession(loginUrl)
   proxy.ts                       createBackendProxy(baseUrl): Bearer from the cookie, refresh on 401, Origin check
+  client-ip.ts                   clientIpHeaders(): the visitor's IP for your own backend's limits (createBackendProxy: forwardClientIp)
   client.ts                      browser side: authClient + signIn/signInSocial/signOut mutations
   plugins/index.ts               one import for all plugins (server-only)
   plugins/session.ts             the core, always on: tokens in the cookie, stripped from get-session, backendRefresh,

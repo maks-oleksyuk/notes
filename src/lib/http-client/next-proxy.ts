@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { ApiError, TimeoutError } from './core';
+import { headersToRecord } from './utils';
 
 import type { NextRequest } from 'next/server';
 import type { HttpClient, HttpMethod } from './core';
@@ -44,6 +45,15 @@ function collectSearchParams(
   return out;
 }
 
+/** Statuses the browser-side caller handles itself (`proxyHints` plugin): not errors in our log. */
+function expectedStatuses(req: NextRequest): number[] | undefined {
+  return req.headers
+    .get('x-proxy-expected-statuses')
+    ?.split(',')
+    .map(Number)
+    .filter((status) => Number.isInteger(status));
+}
+
 function defaultHeaders(req: NextRequest): Record<string, string> {
   const authorization = req.headers.get('authorization');
   return authorization ? { Authorization: authorization } : {};
@@ -51,16 +61,10 @@ function defaultHeaders(req: NextRequest): Record<string, string> {
 
 export interface NextProxyOptions {
   /**
-   * Headers to forward upstream.
+   * Headers to forward upstream, besides `Accept-Language` (always forwarded).
    * Defaults to relaying the browser's own `Authorization` header as-is.
    */
   headers?: (req: NextRequest) => Record<string, string>;
-
-  /**
-   * Accept `multipart/form-data` bodies and an `x-proxy-response: raw` request header
-   * that returns the upstream body as a Blob instead of JSON (file uploads/downloads). Default false.
-   */
-  supportsFiles?: boolean;
 
   /**
    * CSRF guard for cookie-authenticated proxies: every method except GET/HEAD must carry
@@ -73,13 +77,13 @@ export interface NextProxyOptions {
 /**
  * Turns an `HttpClient` into a Next.js catch-all Route Handler that proxies
  * every method to it — the `toNextJsHandler(auth)` pattern from better-auth,
- * for our own server-side API clients.
+ * for our own server-side API clients. The browser-side client needs the `proxyHints` plugin:
+ * without it a non-JSON response (file download) ends as a 502.
  */
 export function toNextJsProxyHandler(
   api: HttpClient | (() => HttpClient),
   {
     headers: buildHeaders = defaultHeaders,
-    supportsFiles = false,
     allowedOrigin,
   }: NextProxyOptions = {},
 ) {
@@ -115,8 +119,10 @@ export function toNextJsProxyHandler(
     let body: unknown;
     if (BODY_METHODS.has(req.method)) {
       const contentType = req.headers.get('content-type') ?? '';
-      if (supportsFiles && contentType.includes('multipart/form-data')) {
+      if (contentType.includes('multipart/form-data')) {
         body = await req.formData();
+      } else if (contentType.includes('application/x-www-form-urlencoded')) {
+        body = new URLSearchParams(await req.text());
       } else {
         const text = await req.text();
         if (text !== '') {
@@ -132,16 +138,21 @@ export function toNextJsProxyHandler(
       }
     }
 
-    const shouldReturnRaw =
-      supportsFiles && req.headers.get('x-proxy-response') === 'raw';
+    const shouldReturnRaw = req.headers.get('x-proxy-response') === 'raw';
+    const language = req.headers.get('accept-language');
 
     try {
       const client = typeof api === 'function' ? api() : api;
       const response = await client.request<Blob>(targetPath, {
         method: req.method,
         params: collectSearchParams(req),
-        headers: buildHeaders(req),
+        headers: {
+          // Lowercase on both sides, so `buildHeaders` overrides instead of sending both values.
+          ...(language ? { 'accept-language': language } : {}),
+          ...headersToRecord(buildHeaders(req)),
+        },
         body,
+        expectedStatuses: expectedStatuses(req),
         responseType: shouldReturnRaw ? 'blob' : 'json',
         // Tie the upstream call to the browser's own lifetime: tab closed /
         // TanStack aborting an unmounted query cancels it too.

@@ -16,6 +16,11 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    // Required by lib/env/server.ts as soon as it is imported.
+    env: {
+      BETTER_AUTH_URL: 'http://localhost:3000',
+      BETTER_AUTH_SECRET: 'test-secret-test-secret-test-secret',
+    },
     fsModuleCache: true,
     // Migrating off the mirrored `tests/<type>/` tree towards colocated
     // `__tests__/` folders next to source (React/Next.js convention). `lib/api`
@@ -42,6 +47,8 @@ export default defineConfig({
       include: [
         'src/lib/http-client/**/*.ts',
         'src/lib/api/**/*.ts',
+        'src/lib/auth/**/*.ts',
+        'src/lib/recaptcha/*.ts',
         'src/i18n/*.ts',
       ],
       // Only the pure re-export barrels — NOT `plugins/auth/index.ts` or
@@ -59,6 +66,11 @@ export default defineConfig({
         'src/lib/http-client/core/types.ts',
         'src/lib/http-client/plugins/auth/types.ts',
         'src/lib/api/*/*/types.ts',
+        'src/lib/auth/types.ts',
+        'src/lib/auth/plugins/index.ts',
+        '**/__tests__/**',
+        // Local experiment, not in git.
+        'src/lib/api/evexia/**',
         // Pure re-export of next-intl's `createNavigation(routing)` factory —
         // no logic of our own, testing it would just test next-intl itself.
         'src/i18n/navigation.ts',

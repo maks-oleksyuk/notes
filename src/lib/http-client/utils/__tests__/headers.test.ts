@@ -13,11 +13,11 @@ describe('headersToRecord', () => {
   });
 
   it('normalizes a tuple array', () => {
-    expect(headersToRecord([['X-A', '1']])).toEqual({ 'X-A': '1' });
+    expect(headersToRecord([['X-A', '1']])).toEqual({ 'x-a': '1' });
   });
 
-  it('passes a plain record through', () => {
-    expect(headersToRecord({ 'X-A': '1' })).toEqual({ 'X-A': '1' });
+  it('lowercases a plain record', () => {
+    expect(headersToRecord({ 'X-A': '1' })).toEqual({ 'x-a': '1' });
   });
 });
 

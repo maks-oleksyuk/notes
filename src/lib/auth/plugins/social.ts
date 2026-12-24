@@ -12,7 +12,7 @@ import type { BackendAuth, ProviderTokens } from '../types';
  * Social sign-in over a third-party backend. Better Auth's `/sign-in/social` sends the user
  * to the provider; this plugin replaces its `/callback/:id` (which would create a user in a
  * database we don't have): code → provider tokens → backend session → the same cookie as a password sign-in.
- * Every failure redirects back to the page as `?error=<CODE>`.
+ * Every failure redirects to the `errorCallbackURL` of the sign-in as `?error=<CODE>` (without one: Better Auth's error page).
  */
 export const socialPlugin = ({
   social,
@@ -40,7 +40,8 @@ export const socialPlugin = ({
           // Checks the state against its cookie; redirects to Better Auth's error page itself if it doesn't match.
           const { codeVerifier, callbackURL, errorURL } = await parseState(ctx);
           const back = (reason: string) => {
-            const url = new URL(errorURL ?? callbackURL, ctx.context.baseURL);
+            // Optional only in its type: `parseState` fills it in.
+            const url = new URL(errorURL as string, ctx.context.baseURL);
             url.searchParams.set('error', reason);
             return ctx.redirect(url.toString());
           };

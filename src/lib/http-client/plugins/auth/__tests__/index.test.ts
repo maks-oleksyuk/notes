@@ -183,6 +183,20 @@ describe('auth plugin', () => {
     expect(provider.onAuthFailure).toHaveBeenCalledTimes(1);
   });
 
+  it('does not report a dead session when the replay fails for another reason', async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({}, 401))
+      .mockResolvedValueOnce(jsonResponse({}, 500));
+    const { provider } = createTestProvider(async () => 'fresh-token');
+    const client = new HttpClient('https://api.test', {
+      plugins: [auth(provider)],
+    });
+
+    await expect(client.get('/me')).rejects.toMatchObject({ status: 500 });
+
+    expect(provider.onAuthFailure).not.toHaveBeenCalled();
+  });
+
   it('hands onAuthFailure an Error even when the refresh rejects with a non-Error', async () => {
     fetchMock.mockResolvedValue(jsonResponse({}, 401));
     const { provider } = createTestProvider(() =>
