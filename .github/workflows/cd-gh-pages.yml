@@ -34,12 +34,11 @@ jobs:
           onlyRemoveDeployments: true
 
       - name: '🗑 Delete workflow runs'
-        uses: dmvict/clean-workflow-runs@767ab3d12f7880826d993451f264ddc8036c9941 # v1.2.2
+        uses: Mattraks/delete-workflow-runs@93cc6b310f2e1f16ade2cf51be59f08a95475721 # v2.1.1
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          save_period: 7
-          save_min_runs_number: 1
-          branch: gh-pages
+          retain_days: 7
+          keep_minimum_runs: 1
+          delete_workflow_pattern: gh-pages
 
   build:
     name: '🏗️ Build'
@@ -64,7 +63,7 @@ jobs:
           VITE_GTAG: ${{ vars.VITE_GTAG }}
 
       - name: '📤 Upload artifact'
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: ./dist
           name: dist

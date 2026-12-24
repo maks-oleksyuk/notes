@@ -20,7 +20,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: ci
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -49,6 +49,7 @@ jobs:
 
   build:
     name: '🏗️ Build'
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     permissions: {}
 
