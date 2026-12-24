@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
   ApiError,
@@ -10,8 +10,9 @@ import { nextRetry, resolveRetry } from '@/lib/http-client/core/retry-policy';
 
 /** Unwraps a resolveRetry() result, failing loudly instead of using `!`. */
 function must<T>(value: T | null): T {
-  if (value === null)
+  if (value === null) {
     throw new Error('expected resolveRetry() to return a value');
+  }
   return value;
 }
 
@@ -27,29 +28,10 @@ describe('resolveRetry', () => {
       limit: 3,
       delay: 1000,
       maxDelay: 30_000,
+      maxRetryAfter: 15_000,
       statusCodes: [408, 429, 500, 502, 503, 504],
       respectRetryAfter: true,
       methods: ['GET', 'PUT', 'HEAD', 'DELETE'],
-    });
-  });
-
-  describe('maxRetryAfter default (server vs browser, CP-8)', () => {
-    afterEach(() => {
-      vi.unstubAllGlobals();
-    });
-
-    it('defaults to a small cap on the server (no window) to avoid blocking RSC renders for minutes', () => {
-      expect(typeof window).toBe('undefined');
-      expect(resolveRetry({})?.maxRetryAfter).toBe(15_000);
-    });
-
-    it('defaults to a generous cap in the browser', () => {
-      vi.stubGlobal('window', {});
-      expect(resolveRetry({})?.maxRetryAfter).toBe(3 * 60_000);
-    });
-
-    it('lets the caller override the default in either environment', () => {
-      expect(resolveRetry({ maxRetryAfter: 1234 })?.maxRetryAfter).toBe(1234);
     });
   });
 
@@ -124,7 +106,7 @@ describe('nextRetry', () => {
     expect(nextRetry(apiError(503), 0, cfg, undefined)).not.toBeNull();
   });
 
-  describe('Retry-After', () => {
+  describe('retry-after', () => {
     it('honors a numeric (seconds) Retry-After over local backoff', () => {
       const headers = new Headers({ 'retry-after': '2' });
       const decision = nextRetry(apiError(503, headers), 0, cfg, 'GET');

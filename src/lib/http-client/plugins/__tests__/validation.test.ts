@@ -44,8 +44,8 @@ describe('validation plugin', () => {
     let caught: unknown;
     try {
       await plugin.onResponse?.(res, { schema: PostSchema });
-    } catch (e) {
-      caught = e;
+    } catch (error) {
+      caught = error;
     }
 
     expect(caught).toBeInstanceOf(ValidationError);
@@ -60,10 +60,8 @@ describe('validation plugin', () => {
 
   it('flattens union issues so the message names real fields, not "invalid union"', async () => {
     // Same shape as the admin locations schema: bare array OR { data: [...] }.
-    const unionSchema = z.union([
-      z.array(z.object({ id: z.number() })),
-      z.object({ data: z.array(z.object({ id: z.number() })) }),
-    ]);
+    const list = z.array(z.object({ id: z.number() }));
+    const unionSchema = z.union([list, z.object({ data: list })]);
     const plugin = validation();
     // A wrong shape (object without `data`, not an array) fails both arms.
     const res = response({ nope: true });
@@ -71,8 +69,8 @@ describe('validation plugin', () => {
     let caught: unknown;
     try {
       await plugin.onResponse?.(res, { schema: unionSchema });
-    } catch (e) {
-      caught = e;
+    } catch (error) {
+      caught = error;
     }
 
     const err = caught as ValidationError;

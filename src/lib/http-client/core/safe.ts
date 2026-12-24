@@ -9,20 +9,14 @@ import type { ApiResponse } from './types';
 
 /** Errors `HttpClient.request` can throw, narrowed for `safe()` consumers. */
 export type SafeError =
-  | ApiError
-  | NetworkError
-  | TimeoutError
-  | ValidationError
-  | ParseError
-  | Error;
+  ApiError | NetworkError | TimeoutError | ValidationError | ParseError | Error;
 
 /**
  * Discriminated union, not `{ data?, error? }` — that shape doesn't let TS narrow
  * `data` from a truthy check on `error` alone.
  */
 export type SafeResult<T> =
-  | { data: T; error: null }
-  | { data: null; error: SafeError };
+  { data: T; error: null } | { data: null; error: SafeError };
 
 /**
  * better-fetch-style `{ data, error }` wrapper over the throw-based core.
@@ -35,8 +29,10 @@ export async function safe<T>(
   try {
     const response = await promise;
     return { data: response.data, error: null };
-  } catch (err) {
-    const error = err instanceof Error ? err : new Error(String(err));
-    return { data: null, error };
+  } catch (error) {
+    return {
+      data: null,
+      error: error instanceof Error ? error : new Error(String(error)),
+    };
   }
 }

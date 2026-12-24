@@ -56,28 +56,18 @@ describe('parseResponseData', () => {
     expect(data).toBe(res.body);
   });
 
-  it('rethrows AbortError as-is instead of wrapping it in ParseError', async () => {
-    const res = new Response('{"partial":', { status: 200 });
-    res.json = () =>
-      Promise.reject(
-        new DOMException('The user aborted a request.', 'AbortError'),
-      );
+  it('returns null for an empty JSON body', async () => {
+    await expect(
+      parseResponseData(new Response(''), 'json'),
+    ).resolves.toBeNull();
+  });
+
+  it('rethrows a failed body read as-is instead of wrapping it in ParseError', async () => {
+    const res = new Response('{"partial":');
+    res.text = () => Promise.reject(new DOMException('aborted', 'AbortError'));
 
     await expect(parseResponseData(res, 'json')).rejects.toMatchObject({
       name: 'AbortError',
-    });
-  });
-
-  it('falls back to a generic reason when .json() rejects with a non-Error', async () => {
-    // A real fetch Response only ever rejects .json() with a SyntaxError
-    // (instanceof Error) — this exercises the defensive fallback for the
-    // (in-practice-impossible) case of some environment rejecting with
-    // something else, e.g. a plain string.
-    const res = new Response('{not json', { status: 200 });
-    res.json = () => Promise.reject('not an Error instance');
-
-    await expect(parseResponseData(res, 'json')).rejects.toMatchObject({
-      reason: 'invalid JSON',
     });
   });
 });

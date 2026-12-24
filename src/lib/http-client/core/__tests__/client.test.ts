@@ -17,7 +17,7 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-describe('HttpClient', () => {
+describe('httpClient', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
@@ -106,6 +106,15 @@ describe('HttpClient', () => {
     });
   });
 
+  it('parses JSON when responseType is passed as undefined', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true }));
+    const client = new HttpClient('https://api.test');
+
+    const res = await client.get('/x', { responseType: undefined });
+
+    expect(res.data).toEqual({ ok: true });
+  });
+
   it('wraps a raw fetch failure (not abort/timeout) as NetworkError', async () => {
     fetchMock.mockRejectedValue(
       new TypeError('fetch failed: get addr info ENOTFOUND'),
@@ -179,7 +188,7 @@ describe('HttpClient', () => {
     const recovery: ApiPlugin = {
       name: 'flaky-recovery',
       onError() {
-        throw 'not an Error instance'; // eslint-disable-line no-throw-literal
+        throw 'not an Error instance';
       },
     };
     const client = new HttpClient('https://api.test', {
@@ -238,6 +247,32 @@ describe('HttpClient', () => {
       });
 
       await expect(client.get('/x')).rejects.toMatchObject({ status: 404 });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('never retries a 200 whose body is not JSON (ParseError)', async () => {
+      fetchMock.mockImplementation(() =>
+        Promise.resolve(new Response('<html>login</html>')),
+      );
+      const client = new HttpClient('https://api.test', {
+        retry: { limit: 3, delay: 1 },
+      });
+
+      await expect(client.get('/x')).rejects.toMatchObject({
+        name: 'ParseError',
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not retry a status the caller expects', async () => {
+      fetchMock.mockResolvedValue(jsonResponse({}, 429));
+      const client = new HttpClient('https://api.test', {
+        retry: { limit: 3, delay: 1 },
+      });
+
+      await expect(
+        client.get('/x', { expectedStatuses: [429] }),
+      ).rejects.toMatchObject({ status: 429 });
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
@@ -403,16 +438,16 @@ describe('HttpClient', () => {
         name: 'recovery',
         // biome-ignore lint/suspicious/useAwait: must return a Promise (one branch returns a bare object) to satisfy ApiPlugin['onError'].
         async onError(error) {
-          if (error instanceof ApiError && error.status === 401) {
-            return {
-              data: { recovered: true },
-              status: 200,
-              statusText: '',
-              headers: recovered.headers,
-              url: 'x',
-              duration: 0,
-            };
-          }
+          return error instanceof ApiError && error.status === 401
+            ? {
+                data: { recovered: true },
+                status: 200,
+                statusText: '',
+                headers: recovered.headers,
+                url: 'x',
+                duration: 0,
+              }
+            : undefined;
         },
       };
       const client = new HttpClient('https://api.test', {
@@ -435,8 +470,12 @@ describe('HttpClient', () => {
       const recovery: ApiPlugin = {
         name: 'recovery',
         onError(error, context) {
-          if (!(error instanceof ApiError) || error.status !== 401) return;
-          if (context.options.authRetried) return;
+          if (!(error instanceof ApiError) || error.status !== 401) {
+            return;
+          }
+          if (context.options.authRetried) {
+            return;
+          }
           context.options.authRetried = true;
           return context.retry();
         },
@@ -564,9 +603,13 @@ describe('HttpClient', () => {
       let onRequestCalls = 0;
       const recovery: ApiPlugin = {
         name: 'recovery',
-        onRequest: () => void onRequestCalls++,
+        onRequest: () => {
+          onRequestCalls++;
+        },
         onError: (_err, { retry }) => {
-          if (calls > 1) return;
+          if (calls > 1) {
+            return;
+          }
           return retry();
         },
       };
@@ -580,146 +623,6 @@ describe('HttpClient', () => {
       // One onRequest per attempt (2 attempts), not 2 per attempt — proves the
       // replay's merged plugin list wasn't duplicated on top of the original.
       expect(onRequestCalls).toBe(2);
-    });
-  });
-
-  describe('GET dedup (CP-8, opt-in)', () => {
-    it('is off by default: concurrent identical GETs each hit the network', async () => {
-      fetchMock.mockImplementation(async () => jsonResponse({ ok: true }));
-      const client = new HttpClient('https://api.test');
-
-      await Promise.all([client.get('/x'), client.get('/x')]);
-
-      expect(fetchMock).toHaveBeenCalledTimes(2);
-    });
-
-    it('shares one in-flight request across concurrent callers when dedupe: true', async () => {
-      let resolveFetch!: (r: Response) => void;
-      fetchMock.mockImplementationOnce(
-        () =>
-          new Promise<Response>((resolve) => {
-            resolveFetch = resolve;
-          }),
-      );
-      const client = new HttpClient('https://api.test');
-
-      const first = client.get('/x', { dedupe: true });
-      const second = client.get('/x', { dedupe: true });
-
-      resolveFetch(jsonResponse({ ok: true }));
-      const [a, b] = await Promise.all([first, second]);
-
-      expect(fetchMock).toHaveBeenCalledTimes(1);
-      expect(a).toBe(b);
-    });
-
-    it('does not dedupe across different URLs or params', async () => {
-      fetchMock.mockImplementation(async () => jsonResponse({ ok: true }));
-      const client = new HttpClient('https://api.test');
-
-      await Promise.all([
-        client.get('/x', { dedupe: true }),
-        client.get('/y', { dedupe: true }),
-      ]);
-
-      expect(fetchMock).toHaveBeenCalledTimes(2);
-    });
-
-    it('never dedupes non-GET methods even with dedupe: true', async () => {
-      fetchMock.mockImplementation(async () => jsonResponse({ ok: true }));
-      const client = new HttpClient('https://api.test');
-
-      await Promise.all([
-        client.post('/x', { a: 1 }, { dedupe: true }),
-        client.post('/x', { a: 1 }, { dedupe: true }),
-      ]);
-
-      expect(fetchMock).toHaveBeenCalledTimes(2);
-    });
-
-    it('allows a fresh request after the in-flight one settles', async () => {
-      fetchMock.mockImplementation(async () => jsonResponse({ ok: true }));
-      const client = new HttpClient('https://api.test');
-
-      await client.get('/x', { dedupe: true });
-      await client.get('/x', { dedupe: true });
-
-      expect(fetchMock).toHaveBeenCalledTimes(2);
-    });
-
-    it('does not dedupe when an auth plugin is present — the URL key cannot tell users apart (B2)', async () => {
-      fetchMock.mockImplementation(async () => jsonResponse({ ok: true }));
-      const client = new HttpClient('https://api.test', {
-        plugins: [{ name: 'auth' }],
-      });
-
-      await Promise.all([
-        client.get('/me', { dedupe: true }),
-        client.get('/me', { dedupe: true }),
-      ]);
-
-      expect(fetchMock).toHaveBeenCalledTimes(2);
-    });
-
-    it('does not dedupe when an Authorization header is set (B2)', async () => {
-      fetchMock.mockImplementation(async () => jsonResponse({ ok: true }));
-      const client = new HttpClient('https://api.test', {
-        headers: { Authorization: 'Bearer user-1' },
-      });
-
-      await Promise.all([
-        client.get('/me', { dedupe: true }),
-        client.get('/me', { dedupe: true }),
-      ]);
-
-      expect(fetchMock).toHaveBeenCalledTimes(2);
-    });
-
-    it('does not dedupe when a Cookie header carries identity (B5, review 07-07)', async () => {
-      fetchMock.mockImplementation(async () => jsonResponse({ ok: true }));
-      const client = new HttpClient('https://api.test', {
-        headers: { Cookie: 'session=user-1' },
-      });
-
-      await Promise.all([
-        client.get('/me', { dedupe: true }),
-        client.get('/me', { dedupe: true }),
-      ]);
-
-      expect(fetchMock).toHaveBeenCalledTimes(2);
-    });
-
-    it("does not dedupe with credentials: 'include' — cookies ride along implicitly (B5, review 07-07)", async () => {
-      fetchMock.mockImplementation(async () => jsonResponse({ ok: true }));
-      const client = new HttpClient('https://api.test', {
-        credentials: 'include',
-      });
-
-      await Promise.all([
-        client.get('/me', { dedupe: true }),
-        client.get('/me', { dedupe: true }),
-      ]);
-
-      expect(fetchMock).toHaveBeenCalledTimes(2);
-    });
-
-    it('does not deadlock when a deduped GET goes through the recovery/retry path', async () => {
-      let calls = 0;
-      fetchMock.mockImplementation(async () =>
-        calls++ === 0 ? jsonResponse({}, 401) : jsonResponse({ ok: true }),
-      );
-      const recovery: ApiPlugin = {
-        name: 'recovery',
-        onError: async (_err, { retry }) => (calls > 1 ? undefined : retry()),
-      };
-      const client = new HttpClient('https://api.test', {
-        plugins: [recovery],
-      });
-
-      const result = await client.get('/x', { dedupe: true });
-
-      expect(result.data).toEqual({ ok: true });
-      expect(fetchMock).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -758,7 +661,7 @@ describe('HttpClient', () => {
 
       await expect(client.get('/x')).rejects.toBe(boom);
       // onRequest runs before fetch — the network is never touched.
-      expect(fetchMock).toHaveBeenCalledTimes(0);
+      expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it('wraps a non-Error hook throw into an Error', async () => {
@@ -767,7 +670,6 @@ describe('HttpClient', () => {
       await expect(
         client.get('/x', {
           onRequest: () => {
-            // eslint-disable-next-line no-throw-literal
             throw 'string-boom';
           },
         }),
@@ -780,8 +682,7 @@ describe('HttpClient', () => {
       fetchMock.mockResolvedValue(jsonResponse({}, 503));
       const controller = new AbortController();
       const onFinalError = vi.fn();
-      // Aborts from the onRetry observer — after the retry decision, right
-      // before the backoff sleep would start.
+      // Aborts from the onRetry observer — after the retry decision, right before the backoff sleep would start.
       const aborter: ApiPlugin = {
         name: 'aborter',
         onRetry: () => controller.abort(),
@@ -805,8 +706,7 @@ describe('HttpClient', () => {
     it('falls back to a DOMException AbortError when the signal carries no reason', async () => {
       fetchMock.mockResolvedValue(jsonResponse({}, 503));
       const controller = new AbortController();
-      // Simulates a hand-rolled AbortSignal-like without a reason — a real
-      // AbortController.abort() always sets one.
+      // Simulates a hand-rolled AbortSignal-like without a reason — a real AbortController.abort() always sets one.
       Object.defineProperty(controller.signal, 'reason', { value: undefined });
       const aborter: ApiPlugin = {
         name: 'aborter',
@@ -860,7 +760,7 @@ describe('HttpClient', () => {
       await expect(
         client.get('/x', { signal: controller.signal }),
       ).rejects.toMatchObject({
-        message: 'Request aborted',
+        name: 'AbortError',
         cause: { code: 'NAV_AWAY' },
       });
 
@@ -908,9 +808,8 @@ describe('HttpClient', () => {
 
       await expect(client.get('/x')).rejects.toMatchObject({ status: 503 });
 
-      // 1 (401) + 1 replay (503, retry: false inside) + 2 outer transient
-      // retries = 4. Without the replay's `retry: false`, the replay would
-      // also retry the 503 on its own budget, multiplying to 7 fetches.
+      // 1 (401) + 1 replay (503) + 2 outer transient retries = 4: the replay is a single
+      // attempt with no retry budget of its own.
       expect(fetchMock).toHaveBeenCalledTimes(4);
     });
   });

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HttpClient } from '@/lib/http-client/core';
 import { toNextJsProxyHandler } from '@/lib/http-client/next-proxy';
+import { proxyHints } from '@/lib/http-client/plugins';
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -49,6 +50,57 @@ describe('toNextJsProxyHandler', () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(String(url)).toBe('https://api.test/products/1');
     expect(init.method).toBe('GET');
+  });
+
+  it.each([['..', 'x'], ['a/../b'], ['a\\b'], ['.']])(
+    'rejects a path that could leave the base path: %j',
+    async (...segments) => {
+      const { GET } = toNextJsProxyHandler(api);
+      const { req: request, params } = req(
+        'http://localhost/proxy/x',
+        undefined,
+        segments,
+      );
+
+      const response = await GET(request, { params });
+
+      expect(response.status).toBe(400);
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['%2e%2e', 'https://api.test/%252e%252e'],
+    ['a?b=1', 'https://api.test/a%3Fb%3D1'],
+  ])(
+    're-encodes segment %j so it cannot change the upstream path',
+    async (segment, expected) => {
+      fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true }));
+      const { GET } = toNextJsProxyHandler(api);
+      const { req: request, params } = req(
+        'http://localhost/proxy/x',
+        undefined,
+        [segment],
+      );
+
+      await GET(request, { params });
+
+      expect(String(fetchMock.mock.calls[0][0])).toBe(expected);
+    },
+  );
+
+  it('resolves a client factory per request, not when the handler is built', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(jsonResponse({})));
+    const factory = vi.fn(() => api);
+    const { GET } = toNextJsProxyHandler(factory);
+    expect(factory).not.toHaveBeenCalled();
+
+    const first = req('http://localhost/proxy/x');
+    await GET(first.req, { params: first.params });
+    const second = req('http://localhost/proxy/x');
+    await GET(second.req, { params: second.params });
+
+    expect(factory).toHaveBeenCalledTimes(2);
   });
 
   it('forwards repeated query keys as arrays and single keys as strings', async () => {
@@ -107,6 +159,49 @@ describe('toNextJsProxyHandler', () => {
     expect(headers.has('Authorization')).toBe(false);
   });
 
+  it('lets the headers option override Accept-Language, whatever its casing', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true }));
+    const { GET } = toNextJsProxyHandler(api, {
+      headers: () => ({ 'Accept-Language': 'en' }),
+    });
+
+    const { req: request, params } = req('http://localhost/proxy/x', {
+      headers: { 'Accept-Language': 'uk' },
+    });
+    await GET(request, { params });
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect((init.headers as Headers).get('Accept-Language')).toBe('en');
+  });
+
+  it('forwards the QUERY method together with its body', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true }));
+    const { POST } = toNextJsProxyHandler(api);
+
+    const { req: request, params } = req('http://localhost/proxy/x', {
+      method: 'QUERY',
+      body: JSON.stringify({ q: 'phone' }),
+    });
+    await POST(request, { params });
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(init.method).toBe('QUERY');
+    expect(JSON.parse(init.body as string)).toEqual({ q: 'phone' });
+  });
+
+  it('answers 405 for an unsupported method without calling fetch', async () => {
+    const { GET } = toNextJsProxyHandler(api);
+
+    const { req: request, params } = req('http://localhost/proxy/x', {
+      method: 'OPTIONS',
+    });
+    const response = await GET(request, { params });
+
+    expect(response.status).toBe(405);
+    expect(await response.json()).toEqual({ message: 'Method not allowed' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('forwards a JSON body on POST', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ id: 1 }));
     const { POST } = toNextJsProxyHandler(api);
@@ -137,7 +232,7 @@ describe('toNextJsProxyHandler', () => {
 
   it('treats a body-method request with no Content-Type header as non-multipart', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true }));
-    const { POST } = toNextJsProxyHandler(api, { supportsFiles: true });
+    const { POST } = toNextJsProxyHandler(api);
 
     const { req: request, params } = req('http://localhost/proxy/x', {
       method: 'POST',
@@ -161,9 +256,9 @@ describe('toNextJsProxyHandler', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('forwards a multipart body as FormData when supportsFiles is on', async () => {
+  it('forwards a multipart body as FormData', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true }));
-    const { POST } = toNextJsProxyHandler(api, { supportsFiles: true });
+    const { POST } = toNextJsProxyHandler(api);
 
     const form = new FormData();
     form.set('file', new Blob(['hi']), 'hi.txt');
@@ -212,7 +307,7 @@ describe('toNextJsProxyHandler', () => {
     await expect(res.json()).resolves.toEqual({ products: [] });
   });
 
-  describe('raw/blob passthrough (supportsFiles)', () => {
+  describe('raw/blob passthrough', () => {
     it('streams back a Blob with Content-Type and Content-Disposition', async () => {
       fetchMock.mockResolvedValueOnce(
         new Response(new Blob(['pdf-bytes']), {
@@ -223,7 +318,7 @@ describe('toNextJsProxyHandler', () => {
           },
         }),
       );
-      const { GET } = toNextJsProxyHandler(api, { supportsFiles: true });
+      const { GET } = toNextJsProxyHandler(api);
 
       const { req: request, params } = req('http://localhost/proxy/x', {
         headers: { 'x-proxy-response': 'raw' },
@@ -245,7 +340,7 @@ describe('toNextJsProxyHandler', () => {
           headers: { 'Content-Type': 'application/octet-stream' },
         }),
       );
-      const { GET } = toNextJsProxyHandler(api, { supportsFiles: true });
+      const { GET } = toNextJsProxyHandler(api);
 
       const { req: request, params } = req('http://localhost/proxy/x', {
         headers: { 'x-proxy-response': 'raw' },
@@ -259,7 +354,7 @@ describe('toNextJsProxyHandler', () => {
       fetchMock.mockResolvedValueOnce(
         new Response(new Blob(['x']), { status: 200 }),
       );
-      const { GET } = toNextJsProxyHandler(api, { supportsFiles: true });
+      const { GET } = toNextJsProxyHandler(api);
 
       const { req: request, params } = req('http://localhost/proxy/x', {
         headers: { 'x-proxy-response': 'raw' },
@@ -268,17 +363,80 @@ describe('toNextJsProxyHandler', () => {
 
       expect(res.headers.has('Content-Type')).toBe(false);
     });
+  });
 
-    it('ignores the raw marker header when supportsFiles is off', async () => {
-      fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true }));
-      const { GET } = toNextJsProxyHandler(api);
+  it('forwards a form-urlencoded body as URLSearchParams', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true }));
+    const { POST } = toNextJsProxyHandler(api);
 
-      const { req: request, params } = req('http://localhost/proxy/x', {
-        headers: { 'x-proxy-response': 'raw' },
+    const { req: request, params } = req('http://localhost/proxy/x', {
+      method: 'POST',
+      body: new URLSearchParams({ socket_id: '1.2', channel_name: 'a b' }),
+    });
+    await POST(request, { params });
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(init.body).toBeInstanceOf(URLSearchParams);
+    expect(String(init.body)).toBe('socket_id=1.2&channel_name=a+b');
+    expect((init.headers as Headers).has('Content-Type')).toBe(false);
+  });
+
+  describe('with a browser client using proxyHints', () => {
+    const onFinalError = vi.fn();
+    let browser: HttpClient;
+
+    // The browser client's fetch lands in the handler, the handler's fetch in `fetchMock`.
+    beforeEach(() => {
+      onFinalError.mockReset();
+      vi.stubGlobal('window', {});
+      vi.stubGlobal('document', { documentElement: { lang: 'uk' } });
+      const upstream = new HttpClient('https://api.test', {
+        plugins: [{ name: 'observer', onFinalError }],
       });
-      const res = await GET(request, { params });
+      const { GET } = toNextJsProxyHandler(upstream, { headers: () => ({}) });
+      const upstreamFetch = globalThis.fetch;
+      vi.stubGlobal('fetch', (url: string, init: RequestInit) =>
+        url.startsWith('http://localhost/')
+          ? GET(new NextRequest(url, { headers: init.headers }), {
+              params: Promise.resolve({ path: ['x'] }),
+            })
+          : upstreamFetch(url, init),
+      );
+      browser = new HttpClient('http://localhost/proxy', {
+        plugins: [proxyHints()],
+      });
+    });
 
-      await expect(res.json()).resolves.toEqual({ ok: true });
+    it('downloads a file', async () => {
+      fetchMock.mockResolvedValueOnce(new Response('%PDF-1.7'));
+
+      const { data } = await browser.get<Blob>('/x', { responseType: 'blob' });
+
+      expect(await data.text()).toBe('%PDF-1.7');
+    });
+
+    it("sends the page's language upstream unless the caller set one", async () => {
+      fetchMock.mockImplementation(() => Promise.resolve(jsonResponse({})));
+
+      await browser.get('/x');
+      await browser.get('/x', { headers: { 'Accept-Language': 'en' } });
+
+      const languages = fetchMock.mock.calls.map(([, init]) =>
+        (init.headers as Headers).get('Accept-Language'),
+      );
+      expect(languages).toEqual(['uk', 'en']);
+    });
+
+    it('passes expectedStatuses on to the server-side client', async () => {
+      fetchMock.mockResolvedValueOnce(jsonResponse({}, 404));
+
+      await expect(
+        browser.get('/x', { expectedStatuses: [404, 409] }),
+      ).rejects.toMatchObject({ status: 404 });
+
+      expect(onFinalError.mock.calls[0][1].expectedStatuses).toEqual([
+        404, 409,
+      ]);
     });
   });
 
@@ -371,6 +529,48 @@ describe('toNextJsProxyHandler', () => {
       const res = await GET(request, { params });
 
       expect(res.status).toBe(502);
+    });
+  });
+
+  describe('allowedOrigin', () => {
+    const site = 'https://site.test';
+
+    it.each([
+      ['a foreign Origin', { Origin: 'https://evil.test' }],
+      ['no Origin', {}],
+    ])(
+      'rejects a write with %s and never reaches upstream',
+      async (_, headers) => {
+        const { POST } = toNextJsProxyHandler(api, { allowedOrigin: site });
+        const { req: request, params } = req('http://localhost/proxy/x', {
+          method: 'POST',
+          headers,
+        });
+
+        const response = await POST(request, { params });
+
+        expect(response.status).toBe(403);
+        expect(fetchMock).not.toHaveBeenCalled();
+      },
+    );
+
+    it("lets a write with the site's own Origin through", async () => {
+      fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true }));
+      const { POST } = toNextJsProxyHandler(api, { allowedOrigin: site });
+      const { req: request, params } = req('http://localhost/proxy/x', {
+        method: 'POST',
+        headers: { Origin: site },
+      });
+
+      expect((await POST(request, { params })).status).toBe(200);
+    });
+
+    it('does not check reads', async () => {
+      fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true }));
+      const { GET } = toNextJsProxyHandler(api, { allowedOrigin: site });
+      const { req: request, params } = req('http://localhost/proxy/x');
+
+      expect((await GET(request, { params })).status).toBe(200);
     });
   });
 });

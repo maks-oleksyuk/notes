@@ -1,6 +1,7 @@
 import type { ZodType } from 'zod';
 
-export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD';
+export type HttpMethod =
+  'HEAD' | 'QUERY' | 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 export type ResponseType = 'json' | 'text' | 'blob' | 'arraybuffer' | 'stream';
 
@@ -65,6 +66,13 @@ export interface ApiRequestOptions
   refreshedToken?: string;
 
   /**
+   * HTTP statuses the caller treats as a normal answer (e.g., 404 = "no report yet") and
+   * handles itself. They still throw, but are never retried, and the logger records them as a
+   * muted info line instead of a red error, so the browser console / Next dev overlay isn't flooded.
+   */
+  expectedStatuses?: number[];
+
+  /**
    * Retry policy for transient failures. Omit or set `false` to disable.
    * Retries live in the core request loop, not in a plugin.
    */
@@ -74,24 +82,10 @@ export interface ApiRequestOptions
    * Per-attempt timeout in ms. A fresh `AbortController` is created for every attempt in
    * the core request loop (not a plugin) — see `HttpClient.attempt`. Omit or `0` to disable.
    *
-   * Bounds only the time to response *headers*: the timer is cleared once `fetch` resolves,
-   * so reading a slow body (`response.json()`) is not covered (same trade-off as ofetch).
-   * A caller-supplied `signal` still aborts the body read.
+   * Covers the whole attempt, reading the body included. With `responseType: 'stream'` it
+   * keeps running while the caller reads the stream — pass `0` for long-lived streams.
    */
   timeout?: number;
-
-  /**
-   * Opt-in: share a single in-flight `GET` request across callers asking for the same URL
-   * at the same time (map keyed by the resolved URL, in `HttpClient.request`). Off by
-   * default — it changes observable behavior (fewer network calls, one shared response
-   * object), so callers must ask for it explicitly. Ignored for non-`GET` methods.
-   *
-   * Also ignored (silently) when the request carries a per-user identity — the `auth`
-   * plugin or an `Authorization` header. The map is keyed by URL only and lives on the
-   * client instance, which on the server is a module-scope singleton shared across users;
-   * deduping authenticated GETs would hand one user's response to another.
-   */
-  dedupe?: boolean;
 
   /**
    * Zod schema the response body must satisfy (checked by the `validation` plugin's
@@ -141,7 +135,7 @@ export interface RetryOptions {
   delay?: number;
   /** Upper bound for a single backoff wait, in ms. */
   maxDelay?: number;
-  /** Give up (don't retry) if `Retry-After` asks for longer than this, in ms. */
+  /** Give up (don't retry) if `Retry-After` asks for longer than this, in ms. Default 15 s. */
   maxRetryAfter?: number;
   statusCodes?: number[];
   /** Honor the server's `Retry-After` header on 429/503. Default true. */

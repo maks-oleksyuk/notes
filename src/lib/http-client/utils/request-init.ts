@@ -27,6 +27,7 @@ export function toRequestInit(
     integrity: options.integrity,
     keepalive: options.keepalive,
     mode: options.mode,
+    priority: options.priority,
     redirect: options.redirect,
     referrer: options.referrer,
     referrerPolicy: options.referrerPolicy,
